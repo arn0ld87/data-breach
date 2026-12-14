@@ -1,5 +1,6 @@
 import { TerminalView, type TerminalCallbacks } from './terminal.ts';
 import type { CheatDef } from '../game/cheatsheet.ts';
+import brandLogoUrl from '../assets/brand/as-logo-domain-on-dark.svg?url';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -15,7 +16,7 @@ function brandLink(cls: string, lead: string): HTMLAnchorElement {
   a.target = '_blank';
   a.rel = 'noopener';
   const img = el('img');
-  img.src = `${import.meta.env.BASE_URL}brand/as-logo-domain-on-dark.svg`;
+  img.src = brandLogoUrl;
   img.alt = 'alex-schneider.dev';
   a.append(el('span', undefined, lead), img);
   return a;

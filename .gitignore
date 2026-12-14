@@ -1,8 +1,28 @@
+# dependencies and build output
 node_modules
 dist
+macos/.build/
+*.tsbuildinfo
+
+# macOS
+.DS_Store
+
+# Python helpers in qa/
+**/__pycache__/
+*.pyc
+
+# QA output: screenshots, recordings, logs
 qa/screenshots
 qa/recording/
-.DS_Store
-__pycache__/
+qa/*.log
 *.log
+# raw model output used for one-off comparisons; the source lives in models-src/
+qa/alex/*.glb
+
+# tool caches
 .impeccable/
+
+# secrets
+.env
+.env.*
+!.env.example

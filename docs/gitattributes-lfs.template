@@ -1,0 +1,4 @@
+# Copy to .gitattributes once Git LFS is installed (see docs/GIT_LFS.md).
+models-src/*.glb    filter=lfs diff=lfs merge=lfs -text
+voice-src/**/*.mp3  filter=lfs diff=lfs merge=lfs -text
+qa/recording/*.mp4  filter=lfs diff=lfs merge=lfs -text
