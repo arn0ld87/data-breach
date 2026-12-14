@@ -1,0 +1,182 @@
+/* -------------------------------------------------------------- terminal */
+.term-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.term {
+  position: absolute;
+  left: 1.2rem;
+  top: 1.2rem;
+  bottom: 1.2rem;
+  width: min(60vw, 64rem);
+  display: flex;
+  flex-direction: column;
+  background: rgba(4, 9, 12, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.7rem;
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.6), 0 0 2.5rem rgba(56, 232, 198, 0.12);
+  pointer-events: auto;
+  overflow: hidden;
+  /* No entrance animation: TAB and E open this dozens of times per session. */
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
+}
+
+.term.faded {
+  opacity: 0;
+  transform: translateX(-1rem);
+}
+
+.term-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.7rem;
+  background: rgba(56, 232, 198, 0.07);
+  border-bottom: 1px solid var(--line);
+}
+
+.term-title {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term-btns {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.term-btn {
+  padding: 0.22rem 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--cyan);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .term-btn:hover {
+    background: rgba(56, 232, 198, 0.12);
+    border-color: var(--line-strong);
+  }
+}
+
+.term-btn:active {
+  transform: scale(0.97);
+}
+
+.term-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.8rem 1rem;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  cursor: text;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cyan-dim) transparent;
+  background-image: linear-gradient(rgba(56, 232, 198, 0.025) 1px, transparent 1px);
+  background-size: 100% 3px;
+}
+
+.term-l {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #cfe9e4;
+}
+
+.term-l.echo {
+  color: #f2fffc;
+}
+
+.term-l.err {
+  color: #ff9aa6;
+}
+
+.term-l.dim {
+  color: var(--muted);
+}
+
+.term-line {
+  display: flex;
+  align-items: baseline;
+}
+
+.term-prompt {
+  white-space: pre;
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.term-input {
+  flex: 1;
+  min-width: 4ch;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: #f2fffc;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  caret-color: var(--cyan);
+  caret-shape: block;
+}
+
+.term.following .term-input {
+  caret-color: transparent;
+}
+
+.term-status {
+  padding: 0.35rem 1rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Terminal open: objective + TUX move into the right-hand column. */
+.term-open .objective {
+  left: auto;
+  right: 1.2rem;
+  top: 1.2rem;
+  width: calc(100vw - min(60vw, 64rem) - 3.6rem);
+  max-width: none;
+}
+
+.term-open .tux {
+  left: auto;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  width: calc(100vw - min(60vw, 64rem) - 3.6rem);
+}
+
+.term-open .keys,
+.term-open .crosshair,
+.term-open .interact,
+.term-open .lockhint,
+.term-open .banner {
+  display: none !important;
+}
+
+.term-open .toasts {
+  top: auto;
+  bottom: 45%;
+}

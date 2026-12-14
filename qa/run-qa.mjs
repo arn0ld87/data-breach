@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * End-to-end QA for Kernel Breach.
+ * End-to-end QA for Data Breach.
  *
  * Starts the Vite dev server, drives the game in headless Chromium like a player would
  * (real key presses in the terminal, real WASD walking through opened doors), asserts the
@@ -131,13 +131,13 @@ async function main() {
     ok('game boots (window.__kb present)', await waitFor(() => !!window.__kb, null, 30000));
     await sleep(1500);
     await shot('01-startscreen');
-    ok('menu visible with title', await page.evaluate(() => document.querySelector('.logo')?.textContent === 'KERNELBREACH'));
+    ok('menu visible with title', await page.evaluate(() => document.querySelector('.logo')?.textContent === 'DATABREACH'));
     ok('no "Fortsetzen" without savegame', (await page.locator('.menu .btn', { hasText: 'Fortsetzen' }).count()) === 0);
 
     // ---------------------------------------------------------------- sector 1
     console.log('\n[2] Sector 1 – Storage Bay');
     await page.locator('.menu .btn', { hasText: 'Neues Spiel' }).click();
-    await sleep(1800);
+    await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
     let s = await state();
     ok('new game starts in sector 1', s.mode === 'play' && s.sector === 1 && s.current === 's1-pwd', JSON.stringify({ mode: s.mode, sector: s.sector, current: s.current }));
     await shot('02-sector1-spawn');
@@ -220,7 +220,7 @@ async function main() {
           if (isPw) await typeLine(pw);
         }
         if (cmd.startsWith('tail -f')) {
-          await sleep(1800);
+          await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
           ok('tail -f streams lines live', /rogue_daemon/.test(await termText()));
           await page.keyboard.press('Control+c');
           await sleep(100);
@@ -312,7 +312,7 @@ async function main() {
     ok('menu offers "Fortsetzen" after reload', (await page.locator('.menu .btn', { hasText: 'Fortsetzen' }).count()) === 1);
     await shot('06-menu-with-save');
     await page.locator('.menu .btn', { hasText: 'Fortsetzen' }).click();
-    await sleep(1800);
+    await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
     s = await state();
     ok('progress restored from localStorage', s.done.length === savedBefore.done.length && s.unlocked.length === savedBefore.unlocked.length, `${s.done.length} steps, ${s.unlocked.length} commands`);
     ok('world effects restored', (await hasFx('S1_AIRLOCK_OPEN')) && (await hasFx('S2_SHUTTERS_OPEN')));
@@ -395,7 +395,7 @@ async function main() {
       [820, 1180],
     ]) {
       await page.setViewportSize({ width: w, height: h });
-      await page.evaluate(() => localStorage.removeItem('kernel-breach.save.v1'));
+      await page.evaluate(() => localStorage.removeItem('data-breach.save.v1'));
       await page.reload({ waitUntil: 'load' });
       await waitFor(() => !!window.__kb, null, 30000);
       await sleep(800);

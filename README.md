@@ -1,8 +1,25 @@
-# Kernel Breach · Facility 09
+# Data Breach · Facility 09
 
 Ein 3D-Lernspiel im Browser: Du läufst in First-Person durch eine havarierte Serveranlage und reparierst sie
 mit echten Linux-Befehlen. Jeder Befehl verändert die 3D-Welt – Schleusen fahren auf, Strombrücken zünden,
 eine Rogue-Drohne stürzt ab, sobald ihr Prozess per `kill -9` beendet ist.
+
+Der Name: Das Spiel heißt **Data Breach**, das Repository `arn0ld87/data-breach`, das npm-Paket `data-breach`
+und die Mac-App „Data Breach" (Bundle-ID `dev.alex-schneider.databreach`). Bis Dezember 2026 hieß es
+„Kernel Breach"; Spielstände aus dem Browser werden beim ersten Start übernommen.
+
+## Dokumentation
+
+- [docs/LOESUNG.md](docs/LOESUNG.md) – Komplettlösung aller 28 Schritte (Spoiler)
+- [docs/WORLD_SPEC.md](docs/WORLD_SPEC.md) – Aufbau der 3D-Welt, Maße, Objekt-IDs und Effekte
+- [docs/SCENARIO_FORMAT.md](docs/SCENARIO_FORMAT.md) – Missionen als Daten: Format, die drei Stationen als Beispiele, neue Szenarien anlegen
+- [docs/GIT_LFS.md](docs/GIT_LFS.md) – Roh-Assets (Modelle, Sprachaufnahmen) über Git LFS verwalten
+
+## Voraussetzungen
+
+- Node.js und npm (entwickelt mit Node 26)
+- Für die Mac-App: macOS 26 oder neuer mit Swift 6.2 (Xcode-Kommandozeilenwerkzeuge)
+- Für `npm run qa`: einmalig `npx playwright install chromium`
 
 ## Starten
 
@@ -20,7 +37,7 @@ cd macos && ./build.sh --open
 ```
 
 Baut das Spiel (`npm run build`), packt `dist/` in eine SwiftUI-App mit WKWebView und installiert sie nach
-`~/Applications/Kernel Breach.app`. Die App läuft ohne Server und ohne Netz. `./build.sh --selftest` startet das
+`~/Applications/Data Breach.app`. Die App läuft ohne Server und ohne Netz. `./build.sh --selftest` startet das
 Spiel einmal und prüft WebGL, Mausfang (Pointer Lock), Ton und Spielstand. Der Mausfang nutzt zwei
 WebKit-Delegate-Methoden, die nicht in den öffentlichen Headern stehen: gut für den eigenen Mac, nicht für den Mac App Store.
 
@@ -82,7 +99,11 @@ src/ui/                 Terminal-Ansicht, HUD, Menü, Cheatsheet, Sprechblase vo
 public/voice/           Stimme von Alex (MP3, erzeugt mit fish.audio)
 macos/                  Native Mac-App (Swift-Package, WKWebView-Hülle, build.sh)
 scripts/voice-lines.ts  Erzeugt die Sprechzeilen aus den Spieltexten
+scripts/rig-transfer.mjs  Überträgt das Skelett des alten Scans auf ein neues Alex-Modell
+models-src/, voice-src/ Rohdaten: Modell-Originale und unbearbeitete Sprachaufnahmen
+docs/                   Komplettlösung, Welt-Spezifikation, Szenario-Format, Git-LFS-Anleitung
 tests/shell/            Vitest-Tests der Shell-Engine inkl. Lösungsweg aller Stationen
+tests/game/             Vitest-Tests der Spiellogik ohne Browser: Durchläufe, Alternativen, Sackgassen, Spielstand
 qa/run-qa.mjs           End-to-End-QA mit Playwright (Screenshots unter qa/screenshots/)
 ```
 
@@ -92,10 +113,13 @@ Neue Missionen entstehen rein deklarativ in `src/game/station*.ts` (Dateisystem,
 ## Tests
 
 ```bash
-npm test          # Unit-Tests der Shell + Lösungsweg aller Stationen
+npm test          # Shell-Engine, Lösungswege aller Stationen, Spiellogik (tests/shell, tests/game)
 npm run typecheck
 npm run qa        # Playwright: kompletter Durchlauf im Headless-Chromium mit Screenshots
+npm run build     # Typecheck + Produktions-Build nach dist/
 ```
+
+`npm run qa` startet seinen eigenen Dev-Server (Port 5187, änderbar über `QA_PORT`).
 
 ## Stimme neu erzeugen (optional)
 

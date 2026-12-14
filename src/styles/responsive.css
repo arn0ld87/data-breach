@@ -1,0 +1,84 @@
+/* ------------------------------------------------------------ responsive */
+@media (max-width: 900px) {
+  .term {
+    width: auto;
+    right: 1.2rem;
+    bottom: 38vh;
+  }
+
+  .term-open .objective {
+    display: none;
+  }
+
+  .term-open .tux {
+    left: 1.2rem;
+    right: 1.2rem;
+    width: auto;
+    max-height: 34vh;
+    overflow: auto;
+  }
+
+  .keys .key span {
+    display: none;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Reduced motion: keep the fades that explain what changed, drop everything that moves. */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .term-btn {
+    transition-property: background-color, border-color, opacity;
+  }
+
+  .btn:active,
+  .term-btn:active {
+    transform: none;
+  }
+
+  .obj-bar {
+    transition: none;
+  }
+
+  .toast,
+  .toast.out,
+  .term.faded {
+    transform: none;
+  }
+
+  .toast,
+  .tux {
+    @starting-style {
+      transform: none;
+    }
+  }
+
+  .banner.show {
+    animation-name: banner-fade;
+  }
+
+  .victory-box,
+  .victory .stat {
+    animation-name: fade-in;
+  }
+
+  .cine-bar,
+  .objective.pulse,
+  .tux.talking .tux-eye {
+    animation: none;
+  }
+}
+
+@keyframes banner-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}

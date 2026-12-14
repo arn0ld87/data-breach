@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import type { FxId, Interactable, PlayerPose, SectorId, World, WorldOptions } from './api';
+import type { FxId, Interactable, PlayerPose, PulseId, SectorId, World, WorldOptions } from './api';
 import { Batch, FX_DEF, ss, type AABB, type Circle, type Ctx, type FxState, type LightDef, type Proxy, type Screen, type Sector } from './build';
 import { DRONE_CRASH, EYE, lookPose, REACTOR, sectorOfZ, SPAWNS, TERMINALS } from './layout';
 import { makeMats } from './materials';
@@ -13,7 +13,7 @@ import { buildSector1 } from './sector1';
 import { buildSector2 } from './sector2';
 import { buildSector3 } from './sector3';
 import { makeTextures } from './textures';
-import { Alex } from './alex';
+import { Alex } from './alex/index.ts';
 
 export * from './api';
 
@@ -21,8 +21,17 @@ const FOCUS_RANGE = 3.2;
 const POOL = 8;
 const FOV = 72;
 
+/** A pulse is a no-op once this effect is applied. */
+const PULSE_BLOCK: Record<PulseId, FxId> = {
+  S1_KEYPAD_DENIED: 'S1_AIRLOCK_OPEN',
+  S2_VAULT_DENIED: 'S2_VAULT_OPEN',
+  S3_DRONE_AGITATED: 'S3_DRONE_DOWN',
+  S3_RACK_SURGE: 'S3_MINER_DOWN',
+  S3_REACTOR_SURGE: 'S3_REACTOR_STABLE',
+};
+
 function freshState(): FxState {
-  return { code: 0, power: 0, airlock: 0, frag1: 0, frag2: 0, frag3: 0, vault: 0, shutters: 0, drone: 0, miner: 0, backup: 0, stable: 0 };
+  return { code: 0, power: 0, airlock: 0, frag1: 0, frag2: 0, frag3: 0, vault: 0, shutters: 0, drone: 0, miner: 0, backup: 0, stable: 0, script: 0, tagged: 0, disk: 0 };
 }
 
 /** Corner brackets of a unit cube, scaled onto the focused proxy box. */
@@ -329,18 +338,35 @@ export function createWorld(container: HTMLElement, opts: WorldOptions = {}): Wo
     switch (`${s}:${name ?? ''}`) {
       case '1:airlock':
         return lookPose(0.5, -12.4, 0.2, 2.1, -18);
+      case '1:keypad':
+        return lookPose(0.1, -15.4, 2.45, 1.4, -18);
       case '1:bridge':
         return lookPose(-2.4, -9.2, -4.5, 1.8, -13.2);
       case '2:vault':
         return lookPose(2.6, -30.6, 8, 2.0, -31.8);
       case '2:shutters':
-        return lookPose(0.5, -34.2, 0, 2.1, -40);
+        return lookPose(1.3, -36.3, 1.3, 1.9, -40);
       case '3:reactor':
         return lookPose(4.6, -51.4, REACTOR.x, 3.2, REACTOR.z);
+      case '3:backup':
+        return lookPose(-5.3, -56.0, -9.2, 1.3, -57);
       case '3:rack':
         return lookPose(6.6, -55.2, 10.4, 1.3, -56.6);
       case '3:drone':
-        return st.drone >= 0.8 ? lookPose(4.0, -59.6, DRONE_CRASH.x, 0.3, DRONE_CRASH.z) : lookPose(9.0, -48.6, -2.5, 4.4, -60);
+        if (st.drone >= 0.8) return lookPose(4.0, -59.6, DRONE_CRASH.x, 0.3, DRONE_CRASH.z);
+        {
+          // live drone: stand ~4.5 m outside its orbit (reactor glow behind it), clamped into the room
+          const dp = sectors[2]!.dronePos;
+          if (dp) {
+            const dx = dp.x - REACTOR.x;
+            const dz = dp.z - REACTOR.z;
+            const len = Math.hypot(dx, dz) || 1;
+            const cx = Math.max(-10, Math.min(10, dp.x + (dx / len) * 4.5));
+            const cz = Math.max(-66.5, Math.min(-47.5, dp.z + (dz / len) * 4.5));
+            return lookPose(cx, cz, dp.x, dp.y, dp.z);
+          }
+        }
+        return lookPose(9.0, -48.6, -2.5, 4.4, -60);
       default:
         break;
     }
@@ -398,6 +424,11 @@ export function createWorld(container: HTMLElement, opts: WorldOptions = {}): Wo
       if (applied.has(id) || !FX_DEF[id]) return;
       applied.add(id);
       anims.set(id, 0);
+    },
+    pulse(id) {
+      const block = PULSE_BLOCK[id];
+      if (!block || applied.has(block)) return;
+      sectors[Number(id[1]) - 1]!.pulse?.(id);
     },
     applyInstant(ids) {
       for (const id of ids) {

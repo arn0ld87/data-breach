@@ -1,0 +1,273 @@
+/* ------------------------------------------------------------------ HUD */
+.hud {
+  position: absolute;
+  inset: 0;
+}
+
+.objective {
+  position: absolute;
+  top: 1.2rem;
+  left: 1.2rem;
+  width: min(26rem, 42vw);
+  padding: 0.9rem 1.1rem 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.6rem;
+  backdrop-filter: blur(6px);
+}
+
+.objective.pulse {
+  animation: pulse 0.9s ease-out;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 232, 198, 0.55);
+    border-color: var(--cyan);
+  }
+  100% {
+    box-shadow: 0 0 0 1.2rem rgba(56, 232, 198, 0);
+  }
+}
+
+.obj-sector {
+  margin-top: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.obj-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.obj-text {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #b9d3cf;
+}
+
+.obj-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+
+.obj-barwrap {
+  flex: 1;
+  height: 0.28rem;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.obj-bar {
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--cyan));
+  transition: transform 0.5s var(--ease-out);
+}
+
+.obj-count {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.keys {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 40vw;
+  pointer-events: auto;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.6rem 0.32rem 0.4rem;
+  font-size: 0.78rem;
+  color: #b9d3cf;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  backdrop-filter: blur(6px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
+
+.key.off span {
+  color: var(--red);
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: -0.2rem 0 0 -0.2rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.crosshair.active {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  background: transparent;
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 0.8rem rgba(56, 232, 198, 0.6);
+}
+
+.interact {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 2.6rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 2rem;
+  white-space: nowrap;
+}
+
+.lockhint {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4rem;
+  transform: translateX(-50%);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+  color: #b9d3cf;
+  background: rgba(5, 9, 12, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2rem;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- banner */
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 17%;
+  transform: translateX(-50%);
+  text-align: center;
+  letter-spacing: 0.22em;
+  opacity: 0;
+}
+
+.banner.show {
+  animation: banner 4.2s linear forwards;
+}
+
+/* Opacity, transform and blur only: animating letter-spacing would lay out the text every frame. */
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.06);
+    filter: blur(6px);
+    animation-timing-function: var(--ease-out);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1);
+    filter: blur(0);
+  }
+}
+
+.banner-title {
+  font-family: var(--mono);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 1.2rem rgba(56, 232, 198, 0.8), 0 2px 4px #000;
+  white-space: nowrap;
+}
+
+.banner-sub {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  text-shadow: 0 1px 3px #000;
+}
+
+/* ---------------------------------------------------------------- toasts */
+.toasts {
+  position: absolute;
+  right: 1.2rem;
+  top: 4.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-end;
+  z-index: 40;
+}
+
+.toast {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.9rem;
+  background: var(--panel-solid);
+  border: 1px solid var(--amber);
+  border-radius: 0.5rem;
+  /* Transitions, not keyframes: toasts stack up quickly and must retarget smoothly. */
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+/* Leaves the way it came, faster than it entered. */
+.toast.out {
+  opacity: 0;
+  transform: translateX(100%);
+  transition-duration: 0.2s;
+  transition-timing-function: var(--ease-out);
+}
+
+.toast b {
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.toast span {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}

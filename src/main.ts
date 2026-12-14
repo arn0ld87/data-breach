@@ -1,4 +1,4 @@
-import './style.css';
+import './styles/index.css';
 import { createWorld } from './world/index.ts';
 import { createAudio } from './audio/index.ts';
 import { Ui } from './ui/ui.ts';
@@ -16,7 +16,7 @@ function fail(err: unknown): void {
   console.error(err);
   const box = document.createElement('div');
   box.className = 'fatal';
-  box.textContent = `Kernel Breach konnte nicht starten: ${err instanceof Error ? err.message : String(err)}. Wird WebGL von diesem Browser unterstützt?`;
+  box.textContent = `Data Breach konnte nicht starten: ${err instanceof Error ? err.message : String(err)}. Wird WebGL von diesem Browser unterstützt?`;
   document.body.append(box);
 }
 

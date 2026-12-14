@@ -1,5 +1,6 @@
 import type { CommandRecord, ExecResult, KillRecord, ProgramRecord, Shell, ShellOptions } from '../shell/types';
-import type { FxId, SectorId } from '../world/api';
+import type { FxId, PulseId, SectorId } from '../world/api';
+import type { SfxName } from '../audio/api';
 
 /** Everything that happened during one entered terminal line. */
 export interface ExecContext {
@@ -17,6 +18,17 @@ export interface StepEffect {
   cam?: string;
   /** Sound to play together with the effect. */
   sound?: 'door' | 'powerup' | 'vault' | 'explosion' | 'spark' | 'unlock';
+}
+
+/**
+ * A short reaction of the 3D world to something typed at the terminal that is not a solved step:
+ * a wrong code, a signal the process ignored, a refused restart. May fire any number of times.
+ */
+export interface Feedback {
+  id: string;
+  when: (ctx: ExecContext) => boolean;
+  pulse?: PulseId;
+  sound?: SfxName;
 }
 
 /** A radio message from a human colleague (not TUX-9). */
@@ -46,6 +58,13 @@ export interface Step {
   teaches: string[];
   /** TUX-9 after solving: why this command matters on real systems. */
   why: string;
+  /**
+   * One line that solves the step on a system where the earlier steps are solved. Defaults to the
+   * third hint without its "Tippe: " prefix. Used to rebuild a station after `rollback`.
+   */
+  solution?: string;
+  /** Files this step cannot be solved without. If one is gone or empty, Alex points to `rollback`. */
+  needs?: string[];
   /** Win condition, evaluated after every entered line on this station. */
   check: (ctx: ExecContext) => boolean;
   /** World reactions when solved. */
@@ -80,6 +99,8 @@ export interface Station {
   /** Radio after the intro / outro (voice clips `s<n>-radio-intro`, `s<n>-radio-outro`). */
   radioIntro?: RadioLine;
   radioOutro?: RadioLine;
+  /** World reactions to attempts that do not solve a step. */
+  feedback?: Feedback[];
   /** Optional evidence about who caused the outage. */
   evidence?: Evidence[];
 }

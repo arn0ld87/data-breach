@@ -22,6 +22,8 @@ export class RogueDrone {
   private fallSet = false;
   private look = new THREE.Vector3();
   private lastP = 0;
+  /** 0..1 agitation envelope set by the sector (flare, jerks, faster orbit). */
+  agit = 0;
 
   constructor(
     private ctx: Ctx,
@@ -102,7 +104,7 @@ export class RogueDrone {
   }
 
   private orbit(dt: number, t: number): void {
-    this.ang += dt * (0.75 + 0.45 * Math.sin(t * 0.9) + 0.25 * Math.sin(t * 2.3));
+    this.ang += dt * (0.75 + 0.45 * Math.sin(t * 0.9) + 0.25 * Math.sin(t * 2.3)) * (1 + 1.3 * this.agit);
     const R = 6.3 + 0.9 * Math.sin(t * 0.63 + 1) + 0.3 * Math.sin(t * 2.9);
     const y = Math.max(3, Math.min(5, 4 + 0.78 * Math.sin(t * 0.8) + 0.2 * Math.sin(t * 3.7)));
     this.pos.set(REACTOR.x + Math.cos(this.ang) * R + Math.sin(t * 7.1) * 0.07, y, REACTOR.z + Math.sin(this.ang) * R + Math.cos(t * 6.3) * 0.07);
@@ -123,9 +125,23 @@ export class RogueDrone {
       this.look.lerp(player, near * 0.85);
       g.lookAt(this.look);
       g.rotateZ(Math.sin(t * 2.2) * 0.15);
-      this.eye.color.setRGB(1.5, 0.12 + 0.06 * Math.sin(t * 9), 0.06);
-      this.halo.material.opacity = 0.85;
-      this.light.intensity = 24 + 5 * Math.sin(t * 9);
+      const ag = this.agit;
+      if (ag > 0.001) {
+        // jerks: a new random offset/tilt ~11 times per second
+        const jt = Math.floor(t * 11);
+        const r1 = Math.sin(jt * 12.9898) * 43758.5453;
+        const r2 = Math.sin(jt * 78.233) * 12543.123;
+        const r3 = Math.sin(jt * 37.719) * 9631.17;
+        g.position.x += ((r1 % 1) * 0.4) * ag;
+        g.position.y += ((r2 % 1) * 0.3) * ag;
+        g.position.z += ((r3 % 1) * 0.4) * ag;
+        g.rotateZ((r2 % 1) * 0.7 * ag);
+        g.rotateX((r3 % 1) * 0.5 * ag);
+      }
+      this.eye.color.setRGB(1.5 + 1.2 * ag, 0.12 + 0.06 * Math.sin(t * 9) + 0.5 * ag, 0.06 + 0.35 * ag);
+      this.halo.material.opacity = 0.85 + 0.15 * ag;
+      this.halo.scale.setScalar(1.5 + 3.2 * ag);
+      this.light.intensity = 24 + 5 * Math.sin(t * 9) + 60 * ag;
     } else if (!dead) {
       if (!this.fallSet) {
         this.fallSet = true;
@@ -150,6 +166,7 @@ export class RogueDrone {
       }
       g.position.copy(this.pos);
       this.eye.color.setRGB(1.5 * flick, 0.14 * flick, 0.06 * flick);
+      this.halo.scale.setScalar(1.5);
       this.halo.material.opacity = 0.85 * flick;
       this.light.intensity = 22 * flick;
     } else {
@@ -158,6 +175,7 @@ export class RogueDrone {
       g.position.copy(this.pos);
       g.rotation.set(0.42, 1.1, 2.75);
       this.eye.color.setRGB(0.05, 0.02, 0.02);
+      this.halo.scale.setScalar(1.5);
       this.halo.material.opacity = 0;
       this.light.intensity = 0;
     }

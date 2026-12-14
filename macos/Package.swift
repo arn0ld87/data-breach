@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "KernelBreach",
+    name: "DataBreach",
     platforms: [.macOS(.v26)],
     targets: [
         .executableTarget(
-            name: "KernelBreach",
+            name: "DataBreach",
             // App code runs on the main thread unless you say otherwise.
             swiftSettings: [.defaultIsolation(MainActor.self)]
         )

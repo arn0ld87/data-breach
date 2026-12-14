@@ -1,0 +1,108 @@
+:root {
+  --bg: #05090c;
+  --panel: rgba(8, 15, 20, 0.86);
+  --panel-solid: #0a1319;
+  --line: rgba(86, 230, 205, 0.28);
+  --line-strong: rgba(86, 230, 205, 0.6);
+  --cyan: #38e8c6;
+  --cyan-dim: #1f9c88;
+  --amber: #ffb547;
+  /* alex-schneider.dev accent; the lighter tone is for small text on dark. */
+  --brand: #e8552f;
+  --brand-text: #f08a66;
+  --red: #ff5468;
+  --magenta: #e45cff;
+  --text: #d9f2ee;
+  --muted: #86a39f;
+  --mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', 'Fira Code', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --sans: 'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  /* Scales the whole interface with the viewport (clamped). */
+  --u: clamp(12px, 0.55vw + 0.55vh + 4px, 18px);
+  /* Stronger than the built-in ease-out: starts fast, settles softly. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--u);
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage,
+#stage canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#ui > * {
+  pointer-events: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--cyan);
+  background: rgba(56, 232, 198, 0.1);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 0.35em;
+  padding: 0.12em 0.5em;
+  white-space: nowrap;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #fff;
+  background: color-mix(in srgb, var(--cyan) 38%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cyan-dim) transparent;
+}
+
+.fatal {
+  position: fixed;
+  inset: auto 2rem 2rem 2rem;
+  z-index: 100;
+  padding: 1rem 1.2rem;
+  background: #2a0b12;
+  border: 1px solid var(--red);
+  border-radius: 0.5rem;
+  font-family: var(--mono);
+}

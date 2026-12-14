@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <title>Kernel Breach – World Harness</title>
+    <title>Data Breach – World Harness</title>
     <style>
       html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
       #app { position: fixed; inset: 0; }
@@ -30,12 +30,15 @@
       window.world = world;
       const hud = document.getElementById('hud');
       if (q.get('hud') === '0') { hud.style.display = 'none'; document.getElementById('cross').style.display = 'none'; }
-      const FX = ['S1_CODE_ACCEPTED','S1_POWER_ON','S1_AIRLOCK_OPEN','S2_FRAGMENT_1','S2_FRAGMENT_2','S2_FRAGMENT_3','S2_VAULT_OPEN','S2_SHUTTERS_OPEN','S3_DRONE_DOWN','S3_MINER_DOWN','S3_BACKUP_RESTORED','S3_REACTOR_STABLE'];
-      // harness-only keys: 1..9,0,-,= trigger effects in order, R resets, T toggles tux talking
+      const FX = ['S1_CODE_ACCEPTED','S1_POWER_ON','S1_AIRLOCK_OPEN','S2_FRAGMENT_1','S2_FRAGMENT_2','S2_FRAGMENT_3','S2_VAULT_OPEN','S2_SCRIPT_ARMED','S2_SHUTTERS_OPEN','S3_DRONE_TAGGED','S3_DRONE_DOWN','S3_MINER_DOWN','S3_DISK_FREED','S3_BACKUP_RESTORED','S3_REACTOR_STABLE'];
+      const PULSES = ['S1_KEYPAD_DENIED','S2_VAULT_DENIED','S3_DRONE_AGITATED','S3_RACK_SURGE','S3_REACTOR_SURGE'];
+      // harness-only keys: 1..9,0,-,=,[,],\\ trigger effects in order (15), Z X C V B trigger the 5 pulses, R resets, T toggles tux talking
       let talk = false;
       addEventListener('keydown', (e) => {
-        const i = '1234567890-='.indexOf(e.key);
+        const i = '1234567890-=[]\\'.indexOf(e.key);
         if (i >= 0) world.fx(FX[i]);
+        const pi = 'zxcvb'.indexOf(e.key.toLowerCase());
+        if (pi >= 0 && e.key.length === 1) world.pulse(PULSES[pi]);
         if (e.key === 'r') world.reset();
         if (e.key === 't') world.setTuxTalking((talk = !talk));
         if (e.key === 'F1') world.teleportToSector(1);
@@ -46,7 +49,7 @@
         const p = world.debug.getPose();
         const s = world.debug.stats();
         const f = world.getFocused();
-        hud.textContent = `sector ${world.getCurrentSector()}  pos ${p.x.toFixed(1)}, ${p.z.toFixed(1)}  yaw ${p.yaw.toFixed(2)}\n${s.fps} fps  ${s.calls} calls  ${s.triangles} tris\nfocus: ${f ? f.id + ' – ' + f.label : '–'}\n1..= fx · R reset · T tux · F1-F3 teleport · click = mouse look`;
+        hud.textContent = `sector ${world.getCurrentSector()}  pos ${p.x.toFixed(1)}, ${p.z.toFixed(1)}  yaw ${p.yaw.toFixed(2)}\n${s.fps} fps  ${s.calls} calls  ${s.triangles} tris\nfocus: ${f ? f.id + ' – ' + f.label : '–'}\n1..= [ ] \\ fx · Z X C V B pulses (keypad, vault, drone, rack, reactor) · R reset · T tux · F1-F3 teleport · click = mouse look`;
       }, 200);
     </script>
   </body>

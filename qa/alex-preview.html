@@ -12,10 +12,16 @@
     <script type="module">
       // Turntable for the Alex model. ?sheet=body|face|motion picks a contact sheet, no parameter spins him live.
       import * as THREE from 'three';
-      import { Alex } from '/src/world/alex.ts';
+      import { Alex } from '/src/world/alex/index.ts';
       import { makeTextures } from '/src/world/textures.ts';
 
-      const sheet = new URLSearchParams(location.search).get('sheet');
+      const query = new URLSearchParams(location.search);
+      const sheet = query.get('sheet');
+      // ?standin=1 keeps the scan from loading, so the procedural stand-in is shown
+      if (query.get('standin')) {
+        const realFetch = window.fetch;
+        window.fetch = (req, ...rest) => (String(req.url ?? req).includes('models/alex.glb') ? Promise.reject(new Error('stand-in requested')) : realFetch(req, ...rest));
+      }
       const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
       renderer.toneMapping = THREE.NeutralToneMapping;
       renderer.toneMappingExposure = 0.92;

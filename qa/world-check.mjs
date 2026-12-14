@@ -81,6 +81,7 @@ const VIEWS = [
   [3, 'reactor', 's3-reactor'],
   [3, 'rack', 's3-rack'],
   [3, 'drone', 's3-drone'],
+  [3, 'backup', 's3-backup'],
 ];
 const FX_VIEWS = [
   ['S1_CODE_ACCEPTED', 1, 'airlock'],
@@ -90,16 +91,52 @@ const FX_VIEWS = [
   ['S2_FRAGMENT_2', 2, 'vault'],
   ['S2_FRAGMENT_3', 2, 'vault'],
   ['S2_VAULT_OPEN', 2, 'vault'],
+  ['S2_SCRIPT_ARMED', 2, 'shutters'],
   ['S2_SHUTTERS_OPEN', 2, 'shutters'],
+  ['S3_DRONE_TAGGED', 3, 'drone'],
   ['S3_DRONE_DOWN', 3, 'drone'],
   ['S3_MINER_DOWN', 3, 'rack'],
-  ['S3_BACKUP_RESTORED', 3, undefined],
+  ['S3_DISK_FREED', 3, 'backup'],
+  ['S3_BACKUP_RESTORED', 3, 'backup'],
   ['S3_REACTOR_STABLE', 3, 'reactor', [3, undefined]],
 ];
+// [pulse, sector, viewpoint, ms after trigger, effects applied beforehand]
+const PULSE_VIEWS = [
+  ['S1_KEYPAD_DENIED', 1, 'keypad', 100, []],
+  ['S2_VAULT_DENIED', 2, 'vault', 100, ['S2_FRAGMENT_1']],
+  ['S3_DRONE_AGITATED', 3, 'drone', 300, ['S3_DRONE_TAGGED']],
+  ['S3_RACK_SURGE', 3, 'rack', 300, []],
+  ['S3_REACTOR_SURGE', 3, 'reactor', 300, []],
+];
+const ALL_FX = ['S1_CODE_ACCEPTED', 'S1_POWER_ON', 'S1_AIRLOCK_OPEN', 'S2_FRAGMENT_1', 'S2_FRAGMENT_2', 'S2_FRAGMENT_3', 'S2_VAULT_OPEN', 'S2_SCRIPT_ARMED', 'S2_SHUTTERS_OPEN', 'S3_DRONE_TAGGED', 'S3_DRONE_DOWN', 'S3_MINER_DOWN', 'S3_DISK_FREED', 'S3_BACKUP_RESTORED', 'S3_REACTOR_STABLE'];
+const NEW_FX = ['S2_SCRIPT_ARMED', 'S3_DRONE_TAGGED', 'S3_DISK_FREED'];
+const PULSE_BLOCK = { S1_KEYPAD_DENIED: 'S1_AIRLOCK_OPEN', S2_VAULT_DENIED: 'S2_VAULT_OPEN', S3_DRONE_AGITATED: 'S3_DRONE_DOWN', S3_RACK_SURGE: 'S3_MINER_DOWN', S3_REACTOR_SURGE: 'S3_REACTOR_STABLE' };
 
 async function shots(page) {
   await page.evaluate(() => window.world.reset());
   for (const [s, v, name] of VIEWS) await shot(page, `00-initial-${name}`, s, v);
+  // pulses (state is still the initial one here)
+  let pi = 1;
+  for (const [pulse, s, v, delay, pre] of PULSE_VIEWS) {
+    const name = `P${pi++}-${pulse}`;
+    if (!ONLY || name.includes(ONLY)) {
+      await page.evaluate((pre) => window.world.applyInstant(pre), pre);
+      await page.evaluate(([s, v]) => window.world.debug.setPose(window.world.debug.viewpoint(s, v)), [s, v]);
+      await sleep(300);
+      await page.evaluate((p) => window.world.pulse(p), pulse);
+      await sleep(delay);
+      // the drone keeps moving: re-aim at it right before the shot
+      if (v === 'drone') await page.evaluate(([s, v]) => window.world.debug.setPose(window.world.debug.viewpoint(s, v)), [s, v]);
+      await page.screenshot({ path: join(OUT, `${Q}-${name}.png`) });
+      console.log(`shot ${Q}-${name}.png (+${delay}ms)`);
+      await sleep(3300 - delay);
+      if (v === 'vault') {
+        await frames(page, 3);
+        await page.screenshot({ path: join(OUT, `${Q}-${name}-after.png`) });
+      }
+    }
+    await page.evaluate(() => window.world.reset());
+  }
   let i = 1;
   for (const [fx, s, v, extra] of FX_VIEWS) {
     const n = String(i++).padStart(2, '0');
@@ -113,6 +150,8 @@ async function shots(page) {
     const t0 = Date.now();
     await page.waitForFunction(() => true, null, { timeout: 1000 });
     await sleep(Q === 'low' ? 1500 : 1700);
+    if (v === 'drone') await page.evaluate(([s, v]) => window.world.debug.setPose(window.world.debug.viewpoint(s, v)), [s, v]);
+    await sleep(100);
     await page.screenshot({ path: join(OUT, `${Q}-${n}-${fx}-mid.png`) });
     console.log(`shot ${Q}-${n}-${fx}-mid.png (+${Date.now() - t0}ms)`);
     await page.evaluate(() => window.world.debug.finishAnimations());
@@ -324,6 +363,85 @@ async function tests(page) {
   ok(inside, 'random run fuzz: pose always inside facility, y constant', worst);
   const st = await w(() => window.world.debug.stats());
   ok(st.calls > 0 && st.triangles > 0, 'debug.stats', JSON.stringify(st));
+
+  // --- new persistent effects: idempotent, covered by hasFx / applyInstant / reset / finishAnimations ---
+  await w(() => window.world.reset());
+  for (const id of NEW_FX) {
+    ok(!(await w((id) => window.world.hasFx(id), id)), `${id}: not applied after reset`);
+    await w((id) => {
+      window.world.fx(id);
+      window.world.fx(id);
+    }, id);
+    ok(await w((id) => window.world.hasFx(id), id), `${id}: hasFx after fx() (called twice, idempotent)`);
+    await w(() => window.world.debug.finishAnimations());
+    await w((id) => window.world.fx(id), id);
+    ok(await w((id) => window.world.hasFx(id), id), `${id}: still applied after finishAnimations + fx() again`);
+    await w(() => window.world.reset());
+    ok(!(await w((id) => window.world.hasFx(id), id)), `${id}: reset clears hasFx`);
+    await w((ids) => window.world.applyInstant(ids), [id]);
+    ok(await w((id) => window.world.hasFx(id), id), `${id}: applyInstant sets hasFx`);
+    await w(() => window.world.reset());
+  }
+  await w((ids) => window.world.applyInstant(ids), ['S3_DRONE_DOWN', 'S3_DRONE_TAGGED']);
+  await frames(page, 3);
+  ok((await w(() => window.world.hasFx('S3_DRONE_TAGGED'))) && (await w(() => window.world.hasFx('S3_DRONE_DOWN'))), 'S3_DRONE_TAGGED after S3_DRONE_DOWN (instant) is accepted');
+  await w(() => window.world.reset());
+  // viewpoint names the game uses for its camera cuts
+  const vps = await w(() => [
+    window.world.debug.viewpoint(2, 'shutters'),
+    window.world.debug.viewpoint(3, 'drone'),
+    window.world.debug.viewpoint(3, 'backup'),
+  ]);
+  ok(vps.every((p) => Object.values(p).every((v) => Number.isFinite(v)) && p.z < -30), 'viewpoints 2/shutters, 3/drone, 3/backup resolve to finite poses', JSON.stringify(vps.map((p) => [p.x, p.z].map((v) => +v.toFixed(1)))));
+
+  // --- pulses: no state, restartable, no-op after their effect ---
+  await w(() => window.world.reset());
+  const snap = () => w((ids) => ids.map((id) => window.world.hasFx(id)), ALL_FX);
+  await w(() => window.world.applyInstant(['S2_FRAGMENT_1', 'S2_FRAGMENT_2']));
+  const before = await snap();
+  for (const pulse of Object.keys(PULSE_BLOCK)) {
+    await w((p) => {
+      window.world.pulse(p);
+      window.world.pulse(p); // restart while running
+    }, pulse);
+    await sleep(250);
+    const mid = await snap();
+    await w(() => window.world.debug.finishAnimations());
+    await sleep(3300);
+    const after = await snap();
+    ok(JSON.stringify(mid) === JSON.stringify(before) && JSON.stringify(after) === JSON.stringify(before), `pulse ${pulse}: hasFx unchanged for all ${ALL_FX.length} ids (running and finished)`);
+  }
+  await w(() => window.world.reset());
+  for (const [pulse, block] of Object.entries(PULSE_BLOCK)) {
+    await w((b) => window.world.applyInstant([b]), block);
+    const r = await w((p) => {
+      try {
+        window.world.pulse(p);
+        window.world.pulse(p);
+        return 'ok';
+      } catch (e) {
+        return String(e);
+      }
+    }, pulse);
+    await frames(page, 5);
+    ok(r === 'ok' && (await w((b) => window.world.hasFx(b), block)), `pulse ${pulse}: no-op (no exception) once ${block} is applied`);
+    await w(() => window.world.reset());
+  }
+  // pulse running while its blocking effect arrives, and a pulse right after reset
+  await w(() => {
+    window.world.pulse('S3_DRONE_AGITATED');
+    window.world.pulse('S2_VAULT_DENIED');
+    window.world.pulse('S1_KEYPAD_DENIED');
+    window.world.pulse('S3_RACK_SURGE');
+    window.world.pulse('S3_REACTOR_SURGE');
+    window.world.applyInstant(['S3_DRONE_DOWN', 'S2_VAULT_OPEN', 'S1_AIRLOCK_OPEN', 'S3_MINER_DOWN', 'S3_REACTOR_STABLE']);
+    window.world.reset();
+    window.world.pulse('S3_REACTOR_SURGE');
+    window.world.pulse('nonsense');
+  });
+  await sleep(2500);
+  await w(() => window.world.reset());
+  ok(true, 'pulses survive being overtaken by their effect / reset / unknown ids');
 }
 
 const { browser, page } = await launch();

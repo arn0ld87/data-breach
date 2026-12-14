@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds Kernel Breach as a native Mac app and installs it to ~/Applications/Kernel Breach.app.
+# Builds Data Breach as a native Mac app and installs it to ~/Applications/Data Breach.app.
 # The app is a WKWebView shell around the web game; the Vite build (../dist) is copied
 # into the bundle, so the app runs offline.
 #
@@ -11,8 +11,8 @@
 set -euo pipefail
 here=${0:A:h}
 repo=${here:h}
-name="KernelBreach"
-display="Kernel Breach"
+name="DataBreach"
+display="Data Breach"
 scratch="$HOME/Library/Developer/$name/build"
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug

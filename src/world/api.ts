@@ -23,17 +23,32 @@ export type FxId =
   | 'S2_FRAGMENT_2'
   | 'S2_FRAGMENT_3'
   | 'S2_VAULT_OPEN' // vault door swings/slides open, glowing data core inside, particle burst
+  | 'S2_SCRIPT_ARMED' // control panel of the blast shutters switches from red "LOCKED" to amber "ARMED" (the repair script became executable)
   | 'S2_SHUTTERS_OPEN' // blast shutters to sector 3 retract upward segment by segment, sparks + dust particles
   // --- Sector 3: Core Reactor ------------------------------------------------
+  | 'S3_DRONE_TAGGED' // a target marker (ring + "PID 6660" label) locks onto the rogue drone and follows it; disappears when the drone is down
   | 'S3_DRONE_DOWN' // the rogue drone circling the room loses power, spirals down, crashes with sparks + smoke, stays as wreck
   | 'S3_MINER_DOWN' // the overheating server rack (red, smoking, glitching) cools down: smoke stops, LEDs turn green
+  | 'S3_DISK_FREED' // storage gauge next to the backup console drops from a full red bar ("/var 100%") to a short green one
   | 'S3_BACKUP_RESTORED' // backup console / core memory pillar fills up with light (blue data columns rising)
   | 'S3_REACTOR_STABLE'; // reactor core goes from unstable red/orange flicker to calm cyan glow, shockwave ring, all lights to calm, celebratory particles
+
+/**
+ * Short, repeatable reactions to something that just happened at a terminal. They leave no lasting
+ * state: nothing is saved, hasFx() does not know them, and reset() needs no special handling.
+ * A pulse that makes no sense any more (drone already down, vault already open) is a no-op.
+ */
+export type PulseId =
+  | 'S1_KEYPAD_DENIED' // keypad next to the airlock flashes red twice (wrong access code)
+  | 'S2_VAULT_DENIED' // the vault's fragment indicators flash red and the door shudders (wrong key)
+  | 'S3_DRONE_AGITATED' // the rogue drone flares red, jerks and circles faster for ~3 s (it ignored SIGTERM)
+  | 'S3_RACK_SURGE' // the overheating rack spits a burst of sparks and smoke (kill without the needed rights)
+  | 'S3_REACTOR_SURGE'; // the reactor core flares up with arcs for ~2 s (restart refused or failed)
 
 export type InteractableKind = 'terminal' | 'door' | 'vault' | 'rack' | 'reactor' | 'bridge' | 'sign';
 
 export interface Interactable {
-  /** Stable ids, see list in WORLD_SPEC.md (e.g. "s1-terminal", "s1-airlock"). */
+  /** Stable ids, see list in docs/WORLD_SPEC.md (e.g. "s1-terminal", "s1-airlock"). */
   id: string;
   kind: InteractableKind;
   sector: SectorId;
@@ -78,6 +93,8 @@ export interface World {
 
   /** Trigger an animated effect. */
   fx(id: FxId): void;
+  /** Play a short reaction that leaves no state behind. */
+  pulse(id: PulseId): void;
   /** Apply effects instantly without animation/particles (restoring a savegame). */
   applyInstant(ids: FxId[]): void;
   /** True if the effect was already applied. */

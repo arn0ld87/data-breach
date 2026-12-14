@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brandSign } from './brand';
-import type { FxId } from './api';
+import type { FxId, PulseId } from './api';
 import { clamp01, crossed, glow, label, LedField, lerp, lightDef, proxy, Screen, solid, ss, type Ctx, type FxState, type Sector } from './build';
 import { AIRLOCK_Z, DOOR_H, DOOR_W, H1, itemById, S1, TERMINALS } from './layout';
 import { beacon, ceilingLamp, crateStack, doorFrame, driftHaze, haze, room, serverRack, shelfUnit, stencil, terminalConsole, terminalScreen } from './props';
@@ -167,9 +167,26 @@ export function buildSector1(ctx: Ctx): Sector {
   const doorProxy = proxy(ctx, itemById('s1-airlock'), -1.9, 0, -18.4, 1.9, 3.5, -17.85);
   // keypad
   let padState = -1;
+  // keypad "denied" pulse: two red flashes over 0.8 s (elapsed < 0 = idle)
+  let denyT = -1;
+  let padFlash = false;
   const pad = new Screen(96, 128, 4, (g: G2D, w: number, h: number) => {
     const st = st0.st;
     const mode = !st ? 0 : st.airlock > 0 ? 2 : st.code > 0 ? 1 : 0;
+    if (padFlash) {
+      g.fillStyle = '#7a120c';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ff4a38';
+      g.fillRect(0, 0, w, 6);
+      g.font = `bold 17px ${FONT_MONO}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('DENIED', w / 2, 22);
+      g.font = `bold 24px ${FONT_MONO}`;
+      g.fillText('----', w / 2, 48);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) g.fillRect(14 + i * 24, 66 + j * 15, 20, 11);
+      return;
+    }
     const col = ['#ff3a2a', '#ffb02a', '#3dff7a'][mode]!;
     g.fillStyle = '#0a0d10';
     g.fillRect(0, 0, w, h);
@@ -197,6 +214,7 @@ export function buildSector1(ctx: Ctx): Sector {
   root.add(padMesh);
   b.tube(M.rubber, [[2.45, 1.1, -17.95], [2.45, 0.3, -17.95], [1.95, 0.3, -17.95]], 0.03);
   proxy(ctx, itemById('s1-airlock'), 2.15, 0.95, -18.2, 2.75, 1.85, -17.8);
+  const padGlow = glow(root, ctx.T, 0xff2a1a, 1.3, 2.45, 1.4, -17.8, 0);
 
   /* ---- lights ---- */
   const prim = [lightDef(-3.2, 4.3, -4.6, 0xffffff, 0, 20), lightDef(3.2, 4.3, -13, 0xffffff, 0, 20), lightDef(0, 4.4, -4.6, 0xff2814, 0, 16), lightDef(0, 4.4, -13.4, 0xff2814, 0, 16)];
@@ -309,7 +327,20 @@ export function buildSector1(ctx: Ctx): Sector {
       sec[1]!.intensity = 8;
       sec[3]!.color.lerpColors(cAmber, cGreen, go);
       sec[3]!.intensity = 3 * Math.max(st.code, go);
-      const ps = st.airlock > 0 ? 2 : st.code > 0 ? 1 + Math.ceil(st.code * 4) / 10 : 0;
+      // keypad denied pulse (ends early if the airlock opens meanwhile)
+      let flash = false;
+      if (denyT >= 0) {
+        denyT += dt;
+        flash = denyT < 0.8 && st.airlock <= 0 && (denyT % 0.4) < 0.25;
+        if (denyT >= 0.8 || st.airlock > 0) denyT = -1;
+      }
+      padGlow.material.opacity = flash ? 0.9 : 0;
+      if (flash) {
+        sec[3]!.color.setHex(0xff2a1a);
+        sec[3]!.intensity = 9;
+      }
+      const ps = (flash ? 100 : 0) + (st.airlock > 0 ? 2 : st.code > 0 ? 1 + Math.ceil(st.code * 4) / 10 : 0);
+      padFlash = flash;
       if (ps !== padState) {
         padState = ps;
         pad.redraw(t);
@@ -340,6 +371,9 @@ export function buildSector1(ctx: Ctx): Sector {
         }
         if (crossed(prev, p, 0.1)) ctx.sound('spark');
       }
+    },
+    pulse(id: PulseId) {
+      if (id === 'S1_KEYPAD_DENIED') denyT = 0;
     },
     reset() {
       padState = -1;

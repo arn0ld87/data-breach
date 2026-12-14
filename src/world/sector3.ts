@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { brandSign } from './brand';
-import type { FxId } from './api';
+import type { FxId, PulseId } from './api';
 import { crossed, glow, label, LedField, lerp, lightDef, proxy, scanlines, Screen, solid, ss, type Ctx, type FxState, type Sector } from './build';
 import { DRONE_IMPACT, RogueDrone } from './drone';
 import { DOOR_W, DOOR_H, DRONE_CRASH, H3, itemById, REACTOR, S3, TERMINALS } from './layout';
 import { ceilingLamp, crateStack, doorFrame, driftHaze, haze, room, serverRack, stencil, terminalConsole, terminalScreen } from './props';
 import { FONT_MONO, type G2D } from './textures';
+
+const ARC_N = 12;
 
 const CORE_Y = 3.6;
 const HOT = { x: 10.45, z: -56.55 };
@@ -265,10 +267,84 @@ export function buildSector3(ctx: Ctx): Sector {
   solid(ctx, -11, -8.65, -58.95, -55.05);
   proxy(ctx, itemById('s3-backup'), -11, 0, -59, -8.55, 4.9, -55);
 
+  /* ---- /var storage gauge on the backup console: full red bar -> short green bar ---- */
+  let diskPct = -1;
+  const diskScreen = new Screen(256, 72, 4, (g: G2D, w: number, h: number) => {
+    const pct = diskPct < 0 ? 100 : diskPct;
+    const col = pct > 60 ? '#ff3a2a' : pct > 30 ? '#ffb02a' : '#3dff7a';
+    g.fillStyle = '#0a0d10';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = col;
+    g.lineWidth = 3;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = col;
+    g.font = `bold 26px ${FONT_MONO}`;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillText(`/var ${pct}%`, 12, 20);
+    g.fillStyle = '#1c2228';
+    g.fillRect(12, 38, w - 24, 22);
+    g.fillStyle = col;
+    g.fillRect(12, 38, ((w - 24) * pct) / 100, 22);
+    scanlines(g, w, h, 0.16);
+  });
+  ctx.screens.push(diskScreen);
+  b.box(M.gun, 0.06, 0.46, 1.46, -9.2, 1.5, -57);
+  for (const dz of [-0.62, 0.62]) b.box(M.steel, 0.05, 0.3, 0.05, -9.2, 1.2, -57 + dz);
+  const diskMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.383), diskScreen.mat);
+  diskMesh.position.set(-9.16, 1.5, -57);
+  diskMesh.rotation.y = Math.PI / 2;
+  root.add(diskMesh);
+
   /* ---- drone ---- */
   const prim = [lightDef(RX, CORE_Y, RZ, 0xff5a20, 120, 28), lightDef(0, 7.8, -49.8, 0xffffff, 40, 26), lightDef(0, 7.8, -64.2, 0xffffff, 40, 26), lightDef(0, 4, -50, 0xff2010, 22, 10)];
   const sec = [lightDef(HOT.x - 1.1, 1.5, HOT.z, 0xff3010, 14, 7), lightDef(-8.7, 2.6, -57, 0x3f8cff, 0, 10), lightDef(term.x, 1.9, term.z + 0.8, 0x35e6ff, 5, 6), lightDef(DRONE_CRASH.x, 0.8, DRONE_CRASH.z, 0xff7a20, 0, 8)];
   const drone = new RogueDrone(ctx, prim[3]!);
+
+  /* ---- target marker (S3_DRONE_TAGGED): ring + ticks + label, billboarded onto the drone ---- */
+  const tag = new THREE.Group();
+  tag.visible = false;
+  root.add(tag);
+  const tagMat = new THREE.MeshBasicMaterial({ color: 0xffb02a, transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  tagMat.color.multiplyScalar(1.5);
+  const tagRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.66, ctx.low ? 24 : 40), tagMat);
+  tagRing.renderOrder = 21;
+  tag.add(tagRing);
+  const tagSpin = new THREE.Group();
+  tag.add(tagSpin);
+  for (let i = 0; i < 4; i++) {
+    const tk = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.045), tagMat);
+    const a = (i * Math.PI) / 2;
+    tk.position.set(Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0);
+    tk.rotation.z = a;
+    tk.renderOrder = 21;
+    tagSpin.add(tk);
+  }
+  const tagLabel = label(tag, 'PID 6660', 0, -0.98, 0, 0, 0.2, { color: '#ffb02a', font: FONT_MONO, wear: 0, bg: 'rgba(24,14,2,0.78)', border: '#ffb02a' });
+  tagLabel.renderOrder = 22;
+  (tagLabel.material as THREE.MeshBasicMaterial).depthTest = false;
+
+  /* ---- reactor surge arcs ---- */
+  const surgeArcMat = new THREE.LineBasicMaterial({ color: 0xffd9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  surgeArcMat.color.multiplyScalar(2);
+  const surgeArcs: THREE.Line[] = [];
+  for (let i = 0; i < (ctx.low ? 8 : 12); i++) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARC_N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const l = new THREE.Line(g, surgeArcMat);
+    l.frustumCulled = false;
+    l.visible = false;
+    l.renderOrder = 6;
+    root.add(l);
+    surgeArcs.push(l);
+  }
+  let arcNext = 0;
+  // pulse timers (elapsed seconds, -1 = idle); they advance in update()
+  let agitT = -1;
+  let rackT = -1;
+  let reacT = -1;
+  const arcA = new THREE.Vector3();
+  const arcB = new THREE.Vector3();
 
   const cA = new THREE.Color();
   const cB = new THREE.Color();
@@ -290,33 +366,68 @@ export function buildSector3(ctx: Ctx): Sector {
     hemiGround: new THREE.Color(),
     hemiI: 1.6,
     fog: new THREE.Color(),
+    dronePos: drone.pos,
     update(dt, t, st) {
       st0.st = st;
+      // reactor surge envelope (ends early once the reactor is stable)
+      let env = 0;
+      if (reacT >= 0) {
+        reacT += dt;
+        if (reacT >= 2 || st.stable > 0) reacT = -1;
+        else env = Math.min(1, reacT / 0.12) * (1 - ss(reacT, 0.9, 2)) * (0.8 + 0.2 * Math.sin(t * 40));
+      }
       const s = ss(st.stable, 0.2, 0.75);
       const here = active();
       // core colour: nervous red/orange -> calm cyan
       const n = 0.5 + 0.5 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1.3);
       const flick = 0.75 + 0.25 * Math.sin(t * 23) * Math.sin(t * 17.7) + (Math.random() < 0.06 ? 0.35 : 0);
-      const flare = st.stable > 0 && st.stable < 0.25 ? 1 + st.stable * 3 : 1;
+      const flare = (st.stable > 0 && st.stable < 0.25 ? 1 + st.stable * 3 : 1) * (1 + 2.5 * env);
       cA.setRGB(1.0, lerp(0.07, 0.36, n), 0.03).multiplyScalar(flick * flare);
       cB.copy(cCalm).multiplyScalar(0.95 + 0.07 * Math.sin(t * 1.6));
       cA.lerp(cB, s);
+      if (env > 0) {
+        cA.multiplyScalar(1 + 0.3 * env);
+        cA.g += 0.25 * env;
+        cA.b += 0.08 * env;
+      }
       coreMat.color.copy(cA).multiplyScalar(lerp(1.15, 1.3, s));
       shellMat.color.copy(cA).multiplyScalar(1.1);
       coreGlow.material.color.copy(cA);
       coreGlow.material.opacity = lerp(0.5 * flick, 0.6, s);
-      coreGlow.scale.setScalar(lerp(6.5 + n * 1.5, 7.5, s));
+      coreGlow.scale.setScalar(lerp(6.5 + n * 1.5, 7.5, s) + 2.5 * env);
       beamMat.color.copy(cA);
       beamMat.opacity = lerp(0.2 + 0.5 * Math.random(), 0.5, s);
       const bw = lerp(0.6 + Math.random() * 1.4, 1, s);
       beam.scale.set(bw, 1, bw);
       const wob = (1 - s) * 0.09;
-      core.scale.setScalar(1 + Math.sin(t * 9) * wob);
+      core.scale.setScalar(1 + Math.sin(t * 9) * wob + 0.3 * env);
       core.rotation.y = t * 0.5;
       shell.rotation.set(t * 0.3, -t * 0.4, 0);
       ringMat.emissive.copy(cA).multiplyScalar(0.22);
       prim[0]!.color.copy(cA);
-      prim[0]!.intensity = lerp(120 * flick, 110, s);
+      prim[0]!.intensity = lerp(120 * flick, 110, s) + 50 * env;
+      // surge arcs: jagged bolts from the core to random points around it
+      for (const a of surgeArcs) a.visible = env > 0.02;
+      if (env > 0.02 && t >= arcNext) {
+        arcNext = t + 0.05;
+        surgeArcs.forEach((arc) => {
+          const pos = arc.geometry.attributes.position as THREE.BufferAttribute;
+          const th = Math.random() * Math.PI * 2;
+          const ph = (Math.random() - 0.35) * Math.PI;
+          const r = 3.0 + Math.random() * 1.8;
+          arcA.set(RX + Math.cos(th) * Math.cos(ph) * 0.9, CORE_Y + Math.sin(ph) * 0.9, RZ + Math.sin(th) * Math.cos(ph) * 0.9);
+          arcB.set(RX + Math.cos(th) * Math.cos(ph) * r, Math.max(0.7, CORE_Y + Math.sin(ph) * r), RZ + Math.sin(th) * Math.cos(ph) * r);
+          for (let i = 0; i < ARC_N; i++) {
+            const f = i / (ARC_N - 1);
+            const amp = Math.sin(f * Math.PI) * 0.5;
+            pos.setXYZ(i, lerp(arcA.x, arcB.x, f) + (Math.random() - 0.5) * amp, lerp(arcA.y, arcB.y, f) + (Math.random() - 0.5) * amp, lerp(arcA.z, arcB.z, f) + (Math.random() - 0.5) * amp);
+          }
+          pos.needsUpdate = true;
+        });
+      }
+      if (env > 0.05 && Math.random() < dt * (ctx.low ? 25 : 70) * env) {
+        ctx.sparks.emit({ n: 2, x: RX, y: CORE_Y, z: RZ, sx: 0.5, sy: 0.5, sz: 0.5, vr: 3.5, life: 0.4, lifeR: 0.5, s0: 0.08, s1: 0.01, c0: [2.4, 1.7, 0.6], c1: [1.8, 0.4, 0.05], g: 5 });
+      }
       // containment rings
       const s2 = ss(st.stable, 0.3, 1);
       for (let i = 0; i < 3; i++) {
@@ -373,6 +484,24 @@ export function buildSector3(ctx: Ctx): Sector {
       hotGlow.material.opacity = lerp(0.22, 0.6 * hp, heat);
       sec[0]!.color.setRGB(lerp(0.2, 1, heat), lerp(1, 0.18, heat), lerp(0.45, 0.06, heat));
       sec[0]!.intensity = lerp(5, 16 * hp, heat);
+      // rack surge pulse (ends early once the miner is down)
+      let surge = 0;
+      if (rackT >= 0) {
+        rackT += dt;
+        if (rackT >= 1.5 || st.miner > 0) rackT = -1;
+        else surge = 1 - ss(rackT, 0.5, 1.5);
+      }
+      if (surge > 0) {
+        hotMat.opacity += 0.45 * surge;
+        hotGlow.material.opacity += 0.4 * surge;
+        sec[0]!.intensity += 40 * surge;
+        if (here) {
+          let cnt = Math.floor((ctx.low ? 28 : 90) * surge * dt + Math.random());
+          while (cnt-- > 0) ctx.sparks.emit({ n: 1, x: HOT.x - 0.45, y: 0.4 + Math.random() * 1.9, z: HOT.z, sz: 0.3, vx: -2.4, vr: 1.4, vy: 1.0, life: 0.55, lifeR: 0.6, s0: 0.06, s1: 0.01, c0: [2.4, 1.5, 0.4], c1: [1.8, 0.4, 0.05], g: 7 });
+          cnt = Math.floor((ctx.low ? 9 : 22) * surge * dt + Math.random());
+          while (cnt-- > 0) ctx.smoke.emit({ n: 1, x: HOT.x - 0.3, y: 1.2 + Math.random() * 1.2, z: HOT.z, sz: 0.35, vx: -0.7, vy: 1.1, vr: 0.4, life: 1.8, lifeR: 1.2, s0: 0.35, s1: 1.7, c0: [0.3, 0.27, 0.26], c1: [0.2, 0.2, 0.21], a: 0.5, drag: 0.5 });
+        }
+      }
       leds.health[0] = 0.86;
       leds.health[1] = cool;
       leds.update(dt, t);
@@ -393,8 +522,33 @@ export function buildSector3(ctx: Ctx): Sector {
       dataMat.color.setRGB(0.1, 0.42 + 0.1 * Math.sin(t * 2.2), 1.35);
       backupStatus.color.setRGB(lerp(1.4, 0.12, bk), lerp(0.12, 0.5, bk), lerp(0.08, 1.4, bk));
       sec[1]!.intensity = 36 * bk;
+      const pct = Math.round(lerp(100, 12, ss(st.disk, 0.1, 0.9)));
+      if (pct !== diskPct) {
+        diskPct = pct;
+        diskScreen.redraw(t);
+      }
       // drone + wreck
+      let ag = 0;
+      if (agitT >= 0) {
+        agitT += dt;
+        if (agitT >= 3 || st.drone > 0) agitT = -1;
+        else ag = Math.min(1, agitT / 0.15) * (1 - ss(agitT, 2.2, 3));
+      }
+      drone.agit = ag;
       drone.update(dt, t, st.drone, ctx.player());
+      // target marker follows the drone until it goes down
+      const tvis = ss(st.tagged, 0, 0.3) * (1 - ss(st.drone, 0, 0.04));
+      tag.visible = tvis > 0.01;
+      if (tag.visible) {
+        const pl = ctx.player();
+        const d = pl.distanceTo(drone.pos);
+        tag.position.copy(drone.pos);
+        tag.lookAt(pl);
+        tag.scale.setScalar(lerp(3, 1, ss(st.tagged, 0, 0.7)) * Math.min(1.9, Math.max(0.9, d / 6)));
+        tagSpin.rotation.z = t * 1.4;
+        tagMat.opacity = tvis * (0.8 + 0.2 * Math.sin(t * 8));
+        (tagLabel.material as THREE.MeshBasicMaterial).opacity = tvis;
+      }
       const dp = st.drone;
       sec[3]!.intensity = dp >= DRONE_IMPACT ? 4 * (0.6 + 0.4 * Math.sin(t * 11)) + (dp < 1 ? (1 - (dp - DRONE_IMPACT) / (1 - DRONE_IMPACT)) * 60 : 0) : 0;
       if (here && dp >= DRONE_IMPACT && Math.random() < dt * (ctx.low ? 3 : 8)) {
@@ -427,6 +581,14 @@ export function buildSector3(ctx: Ctx): Sector {
           ctx.sparks.emit({ n: n(10), x: DRONE_CRASH.x, y: 0.5, z: DRONE_CRASH.z, sx: 0.3, sz: 0.3, vr: 0.6, vy: 0.8, life: 0.35, lifeR: 0.25, s0: 1.2, s1: 2.6, c0: [2.2, 1.3, 0.4], c1: [0.8, 0.15, 0.02], a: 0.55 });
           ctx.smoke.emit({ n: n(26), x: DRONE_CRASH.x, y: 0.4, z: DRONE_CRASH.z, sx: 0.4, sz: 0.4, vr: 0.9, vy: 1.3, life: 2.2, lifeR: 2, s0: 0.5, s1: 2.4, c0: [0.2, 0.19, 0.19], c1: [0.12, 0.12, 0.13], a: 0.5, drag: 0.6 });
         }
+      } else if (id === 'S3_DRONE_TAGGED') {
+        if (crossed(prev, p, 0.7)) {
+          ctx.sound('spark');
+          ctx.sparks.emit({ n: n(16), x: drone.pos.x, y: drone.pos.y, z: drone.pos.z, vr: 1.4, life: 0.4, lifeR: 0.4, s0: 0.05, s1: 0.01, c0: [2.3, 1.5, 0.3], c1: [1.6, 0.6, 0.05] });
+        }
+      } else if (id === 'S3_DISK_FREED') {
+        if (crossed(prev, p, 0.12)) ctx.sound('spark');
+        if (crossed(prev, p, 0.9)) ctx.sparks.emit({ n: n(18), x: -9.1, y: 1.5, z: -57, sz: 0.6, sy: 0.15, vr: 0.8, vx: 0.8, life: 0.6, lifeR: 0.6, s0: 0.05, s1: 0.01, c0: [0.5, 2.2, 0.8], c1: [0.1, 1.0, 0.4], g: 1 });
       } else if (id === 'S3_MINER_DOWN') {
         if (crossed(prev, p, 0.02)) {
           ctx.sound('spark');
@@ -446,6 +608,23 @@ export function buildSector3(ctx: Ctx): Sector {
         if (p < 0.42 && Math.random() < dt * 40) {
           ctx.sparks.emit({ n: n(3), x: RX, y: CORE_Y, z: RZ, sx: 1, sy: 1, sz: 1, vr: 2.5, life: 0.3, lifeR: 0.4, s0: 0.08, s1: 0.01, c0: [2.4, 1.4, 0.4], g: 3 });
         }
+      }
+    },
+    pulse(pid: PulseId) {
+      const n = (k: number): number => (ctx.low ? Math.ceil(k / 3) : k);
+      if (pid === 'S3_DRONE_AGITATED') {
+        agitT = 0;
+        ctx.sound('spark');
+        ctx.sparks.emit({ n: n(30), x: drone.pos.x, y: drone.pos.y, z: drone.pos.z, vr: 2.2, life: 0.4, lifeR: 0.5, s0: 0.07, s1: 0.01, c0: [2.4, 0.9, 0.3], c1: [1.8, 0.2, 0.05], g: 4 });
+      } else if (pid === 'S3_RACK_SURGE') {
+        rackT = 0;
+        ctx.sound('spark');
+        ctx.sparks.emit({ n: n(70), x: HOT.x - 0.45, y: 1.3, z: HOT.z, sy: 0.9, sz: 0.3, vx: -3, vr: 2, vy: 1, life: 0.6, lifeR: 0.7, s0: 0.07, s1: 0.01, c0: [2.4, 1.6, 0.4], c1: [1.8, 0.4, 0.05], g: 7 });
+        ctx.smoke.emit({ n: n(14), x: HOT.x - 0.3, y: 1.6, z: HOT.z, sy: 0.8, sz: 0.4, vx: -0.9, vy: 1.2, vr: 0.4, life: 2, lifeR: 1.2, s0: 0.4, s1: 1.8, c0: [0.3, 0.27, 0.26], c1: [0.2, 0.2, 0.21], a: 0.5, drag: 0.5 });
+      } else if (pid === 'S3_REACTOR_SURGE') {
+        reacT = 0;
+        ctx.sound('spark');
+        ctx.sparks.emit({ n: n(60), x: RX, y: CORE_Y, z: RZ, vr: 4.5, life: 0.6, lifeR: 0.8, s0: 0.09, s1: 0.01, c0: [2.4, 1.8, 0.7], c1: [1.8, 0.4, 0.05], g: 4 });
       }
     },
     reset() {
