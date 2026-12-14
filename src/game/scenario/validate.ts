@@ -112,6 +112,12 @@ interface Ctx {
   r: Report;
   stepIds: Set<string>;
   flagsRead: { flag: string; path: string }[];
+  /** Ids of the scenario programs. */
+  programIds: Set<string>;
+  /** Program ids that files or write actions refer to. */
+  programRefs: { id: string; path: string }[];
+  /** Paths that rule actions write, so `needs` may name files that only appear during play. */
+  written: Set<string>;
 }
 
 function checkCondition(c: Ctx, cond: unknown, path: string): void {
@@ -161,6 +167,14 @@ function checkCondition(c: Ctx, cond: unknown, path: string): void {
       if (cond.arg !== undefined) regex(r, cond.arg, `${path}.arg`);
       if (cond.code !== undefined && typeof cond.code !== 'number') r.add(`${path}.code`, 'must be a number');
       break;
+    case 'record':
+      checkRecordTest(c, v, at);
+      break;
+    case 'program':
+      if (typeof v !== 'string') r.add(at, 'must be a string');
+      else if (!c.programIds.has(v)) r.add(at, `unknown program "${v}" (not in programs)`);
+      if (cond.code !== undefined && typeof cond.code !== 'number') r.add(`${path}.code`, 'must be a number');
+      break;
     case 'raw':
       regex(r, v, at);
       break;
@@ -197,9 +211,48 @@ function checkCondition(c: Ctx, cond: unknown, path: string): void {
   }
 }
 
-function regex(r: Report, v: unknown, path: string): void {
+function regex(r: Report, v: unknown, path: string, flags = ''): void {
   if (typeof v !== 'string') r.add(path, 'must be a string (regular expression)');
-  else if (compileRegex(v) === null) r.add(path, `invalid regular expression ${JSON.stringify(v)}`);
+  else if (compileRegex(v, flags) === null) r.add(path, `invalid regular expression ${JSON.stringify(v)}${flags ? ` with flags "${flags}"` : ''}`);
+}
+
+const RECORD_KEYS = ['name', 'code', 'notCode', 'arg', 'args', 'stdout', 'flags'];
+const STDOUT_KEYS = ['contains', 'lacks', 'matches', 'trim', 'lines'];
+
+function checkRecordTest(c: Ctx, t: unknown, path: string): void {
+  const { r } = c;
+  if (!isRec(t)) return r.add(path, 'must be an object');
+  for (const k of Object.keys(t)) if (!RECORD_KEYS.includes(k)) r.add(`${path}.${k}`, `unknown key for a record test (expected ${RECORD_KEYS.join(', ')})`);
+  if (Object.keys(t).length === 0) r.add(path, 'must test something');
+  if (t.name !== undefined && strList(r, t.name, `${path}.name`) && t.name.length === 0) r.add(`${path}.name`, 'must not be empty');
+  for (const k of ['code', 'notCode']) if (t[k] !== undefined && typeof t[k] !== 'number') r.add(`${path}.${k}`, 'must be a number');
+  let flags = '';
+  if (t.flags !== undefined) {
+    if (typeof t.flags !== 'string' || !/^[imsu]*$/.test(t.flags)) r.add(`${path}.flags`, 'must be a string of the letters i, m, s, u');
+    else flags = t.flags;
+  }
+  if (t.arg !== undefined) regex(r, t.arg, `${path}.arg`, flags);
+  if (t.args !== undefined) {
+    if (!Array.isArray(t.args)) r.add(`${path}.args`, 'must be an array');
+    else t.args.forEach((a, j) => checkArgTest(r, a, `${path}.args[${j}]`));
+  }
+  if (t.stdout !== undefined) {
+    const o = t.stdout;
+    const sp = `${path}.stdout`;
+    if (!isRec(o)) return r.add(sp, 'must be an object');
+    for (const k of Object.keys(o)) if (!STDOUT_KEYS.includes(k)) r.add(`${sp}.${k}`, `unknown key for a stdout test (expected ${STDOUT_KEYS.join(', ')})`);
+    for (const k of ['contains', 'lacks']) str(r, o, k, sp, false);
+    if (o.matches !== undefined) regex(r, o.matches, `${sp}.matches`, flags);
+    if (o.trim !== undefined && typeof o.trim !== 'boolean') r.add(`${sp}.trim`, 'must be a boolean');
+    if (o.lines !== undefined) {
+      if (!isRec(o.lines)) r.add(`${sp}.lines`, 'must be an object {lt?, gt?}');
+      else {
+        for (const k of Object.keys(o.lines)) if (k !== 'lt' && k !== 'gt') r.add(`${sp}.lines.${k}`, 'unknown key (expected lt or gt)');
+        for (const k of ['lt', 'gt']) num(r, o.lines, k, `${sp}.lines`, false);
+        if (Object.keys(o.lines).length === 0) r.add(`${sp}.lines`, 'needs lt or gt');
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- file system
@@ -218,7 +271,8 @@ function lookup(fs: Rec, path: string): Found {
   return isRec(node) && node.type === 'dir' ? 'dir' : 'file';
 }
 
-function checkFsNode(r: Report, node: unknown, path: string): void {
+function checkFsNode(c: Ctx, node: unknown, path: string): void {
+  const { r } = c;
   if (typeof node === 'string') return;
   if (!isRec(node)) {
     r.add(path, 'file system node must be a string or an object');
@@ -227,14 +281,24 @@ function checkFsNode(r: Report, node: unknown, path: string): void {
   for (const k of ['owner', 'group']) str(r, node, k, path, false);
   num(r, node, 'mode', path, false);
   switch (node.type) {
+    case undefined:
     case 'file':
       str(r, node, 'content', path);
+      str(r, node, 'program', path, false);
+      if (typeof node.program === 'string') c.programRefs.push({ id: node.program, path: `${path}.program` });
+      num(r, node, 'size', path, false);
+      if (node.follow !== undefined) strList(r, node.follow, `${path}.follow`);
+      if (node.archive !== undefined) {
+        if (!isRec(node.archive)) r.add(`${path}.archive`, 'must be an object of file system nodes');
+        else for (const [name, entry] of Object.entries(node.archive)) checkFsNode(c, entry, `${path}.archive[${JSON.stringify(name)}]`);
+      }
       break;
     case 'dir':
       if (!isRec(node.children)) r.add(`${path}.children`, 'must be an object');
-      else for (const [name, child] of Object.entries(node.children)) checkFsNode(r, child, `${path}.children[${JSON.stringify(name)}]`);
+      else for (const [name, child] of Object.entries(node.children)) checkFsNode(c, child, `${path}.children[${JSON.stringify(name)}]`);
       break;
     case 'log':
+      if (node.follow !== undefined) strList(r, node.follow, `${path}.follow`);
       num(r, node, 'seed', path);
       num(r, node, 'lines', path);
       str(r, node, 'host', path);
@@ -252,7 +316,7 @@ function checkFsNode(r: Report, node: unknown, path: string): void {
       }
       break;
     default:
-      r.add(`${path}.type`, `unknown node type ${JSON.stringify(node.type)} (expected file, dir or log)`);
+      r.add(`${path}.type`, `unknown node type ${JSON.stringify(node.type)} (expected file, dir or log; or leave out for a file)`);
   }
 }
 
@@ -282,11 +346,99 @@ function checkRadio(r: Report, v: unknown, path: string): void {
 function checkArgTest(r: Report, t: unknown, path: string): void {
   if (!isRec(t)) return r.add(path, 'must be an object');
   if (!Number.isInteger(t.arg) || (t.arg as number) < 0) r.add(`${path}.arg`, 'must be a non-negative integer');
+  if (t.part !== undefined) {
+    if (!isRec(t.part)) r.add(`${path}.part`, 'must be an object {sep, index}');
+    else {
+      if (typeof t.part.sep !== 'string' || t.part.sep === '') r.add(`${path}.part.sep`, 'must be a non-empty string');
+      if (!Number.isInteger(t.part.index) || (t.part.index as number) < 0) r.add(`${path}.part.index`, 'must be a non-negative integer');
+    }
+  }
   const kinds = ['is', 'missing', 'digits'].filter((k) => k in t);
   if (kinds.length !== 1) return r.add(path, `unknown arg test (needs exactly one of is, missing, digits)`);
   if (kinds[0] === 'is' && typeof t.is !== 'string') strList(r, t.is, `${path}.is`);
   if (kinds[0] === 'missing' && t.missing !== true) r.add(`${path}.missing`, 'must be true');
   if (kinds[0] === 'digits' && !(typeof t.digits === 'string' && /^\d+$/.test(t.digits))) r.add(`${path}.digits`, 'must be a string of digits');
+  if (t.ignoreCase !== undefined && (kinds[0] !== 'is' || typeof t.ignoreCase !== 'boolean')) r.add(`${path}.ignoreCase`, 'must be a boolean and only goes with "is"');
+}
+
+const TRANSFORMS = ['upper', 'lower'];
+
+/** Reports placeholders in `text` that name no argument and no value of the rule. */
+function checkPlaceholders(r: Report, text: string, path: string, values: Set<string>): void {
+  for (const m of text.matchAll(/\{\{([A-Za-z_][\w-]*)((?:\|[^|}]*)*)\}\}/g)) {
+    const name = m[1];
+    if (!/^arg\d+$/.test(name) && !values.has(name)) r.add(path, `placeholder {{${name}}} names neither an argument nor a value of the rule`);
+    for (const t of m[2].split('|').filter((x) => x !== '')) {
+      const ok = TRANSFORMS.includes(t) || (t.startsWith('strip:') && t.length > 'strip:'.length);
+      if (!ok) r.add(path, `unknown transform "${t}" in {{${name}}} (expected ${TRANSFORMS.join(', ')} or strip:SUFFIX)`);
+    }
+  }
+}
+
+function checkRules(c: Ctx, rules: unknown, path: string, setFlags: Set<string>): void {
+  const { r } = c;
+  if (!Array.isArray(rules) || rules.length === 0) return r.add(`${path}.rules`, 'must be a non-empty array');
+  rules.forEach((rule: unknown, i: number) => {
+    const p = `${path}.rules[${i}]`;
+    if (!isRec(rule)) return r.add(p, 'must be an object');
+    if (rule.args !== undefined) {
+      if (!Array.isArray(rule.args)) r.add(`${p}.args`, 'must be an array');
+      else rule.args.forEach((t, j) => checkArgTest(r, t, `${p}.args[${j}]`));
+    }
+    if (rule.root !== undefined && typeof rule.root !== 'boolean') r.add(`${p}.root`, 'must be a boolean');
+    if (rule.when !== undefined) checkCondition(c, rule.when, `${p}.when`);
+    const values = new Set<string>();
+    if (rule.values !== undefined) {
+      if (!isRec(rule.values)) r.add(`${p}.values`, 'must be an object');
+      else {
+        for (const [name, expr] of Object.entries(rule.values)) {
+          const vp = `${p}.values[${JSON.stringify(name)}]`;
+          if (!/^[A-Za-z_][\w-]*$/.test(name) || /^arg\d+$/.test(name)) r.add(vp, 'value names must be words and must not look like arg0, arg1, ...');
+          values.add(name);
+          if (!isRec(expr) || !Array.isArray(expr.matches) || expr.matches.length === 0) r.add(vp, 'must be {matches: [arg tests]} with at least one test');
+          else expr.matches.forEach((t, j) => checkArgTest(r, t, `${vp}.matches[${j}]`));
+        }
+      }
+    }
+    if (!Array.isArray(rule.output)) r.add(`${p}.output`, 'must be an array of lines');
+    else {
+      rule.output.forEach((line: unknown, j: number) => {
+        const lp = `${p}.output[${j}]`;
+        if (typeof line === 'string') return checkPlaceholders(r, line, lp, values);
+        if (!isRec(line) || !('if' in line)) return r.add(lp, 'must be a string or {if, then, else?}');
+        checkCondition(c, line.if, `${lp}.if`);
+        str(r, line, 'then', lp);
+        str(r, line, 'else', lp, false);
+        if (typeof line.then === 'string') checkPlaceholders(r, line.then, `${lp}.then`, values);
+        if (typeof line.else === 'string') checkPlaceholders(r, line.else, `${lp}.else`, values);
+      });
+    }
+    num(r, rule, 'code', p, false);
+    if (rule.set !== undefined && strList(r, rule.set, `${p}.set`)) for (const f of rule.set as string[]) setFlags.add(f);
+    if (rule.actions !== undefined) {
+      if (!Array.isArray(rule.actions)) r.add(`${p}.actions`, 'must be an array');
+      else rule.actions.forEach((a: unknown, j: number) => checkAction(c, a, `${p}.actions[${j}]`));
+    }
+  });
+}
+
+function checkAction(c: Ctx, a: unknown, path: string): void {
+  const { r } = c;
+  if (!isRec(a)) return r.add(path, 'must be an object');
+  const kinds = ['write', 'append', 'remove'].filter((k) => k in a);
+  if (kinds.length !== 1) return r.add(path, 'unknown action (needs exactly one of write, append, remove)');
+  const kind = kinds[0];
+  const target = a[kind];
+  if (typeof target !== 'string' || !target.startsWith('/')) r.add(`${path}.${kind}`, 'must be an absolute path');
+  const allowed = kind === 'write' ? ['write', 'content', 'mode', 'program'] : kind === 'append' ? ['append', 'content'] : ['remove'];
+  for (const k of Object.keys(a)) if (!allowed.includes(k)) r.add(`${path}.${k}`, `unknown key for action "${kind}"`);
+  if (kind !== 'remove') str(r, a, 'content', path);
+  if (kind === 'write') {
+    num(r, a, 'mode', path, false);
+    str(r, a, 'program', path, false);
+    if (typeof a.program === 'string') c.programRefs.push({ id: a.program, path: `${path}.program` });
+  }
+  if (kind !== 'remove' && typeof target === 'string') c.written.add(target);
 }
 
 function checkCommand(c: Ctx, cmd: unknown, path: string, setFlags: Set<string>): void {
@@ -299,29 +451,7 @@ function checkCommand(c: Ctx, cmd: unknown, path: string, setFlags: Set<string>)
     for (const k of ['name', 'summary', 'synopsis', 'description']) str(r, cmd.man, k, `${path}.man`);
     if (cmd.man.examples !== undefined) strList(r, cmd.man.examples, `${path}.man.examples`);
   }
-  if (!Array.isArray(cmd.rules) || cmd.rules.length === 0) return r.add(`${path}.rules`, 'must be a non-empty array');
-  cmd.rules.forEach((rule: unknown, i: number) => {
-    const p = `${path}.rules[${i}]`;
-    if (!isRec(rule)) return r.add(p, 'must be an object');
-    if (rule.args !== undefined) {
-      if (!Array.isArray(rule.args)) r.add(`${p}.args`, 'must be an array');
-      else rule.args.forEach((t, j) => checkArgTest(r, t, `${p}.args[${j}]`));
-    }
-    if (rule.when !== undefined) checkCondition(c, rule.when, `${p}.when`);
-    if (!Array.isArray(rule.output)) r.add(`${p}.output`, 'must be an array of lines');
-    else {
-      rule.output.forEach((line: unknown, j: number) => {
-        const lp = `${p}.output[${j}]`;
-        if (typeof line === 'string') return;
-        if (!isRec(line) || !('if' in line)) return r.add(lp, 'must be a string or {if, then, else}');
-        checkCondition(c, line.if, `${lp}.if`);
-        str(r, line, 'then', lp);
-        str(r, line, 'else', lp);
-      });
-    }
-    num(r, rule, 'code', p, false);
-    if (rule.set !== undefined && strList(r, rule.set, `${p}.set`)) for (const f of rule.set as string[]) setFlags.add(f);
-  });
+  checkRules(c, cmd.rules, path, setFlags);
 }
 
 // ---------------------------------------------------------------- entry point
@@ -356,14 +486,28 @@ export function validateScenario(x: unknown): string[] {
   feedback.forEach((f: unknown, i) => claim(isRec(f) ? f.id : undefined, `feedback[${i}].id`));
   evidence.forEach((e: unknown, i) => claim(isRec(e) ? e.id : undefined, `evidence[${i}].id`));
 
-  const c: Ctx = { r, stepIds, flagsRead: [] };
+  const programIds = new Set<string>();
+  const c: Ctx = { r, stepIds, flagsRead: [], programIds, programRefs: [], written: new Set() };
   const setFlags = new Set<string>();
+
+  // programs: ids first, files and conditions refer to them
+  const programs = Array.isArray(x.programs) ? x.programs : [];
+  if (x.programs !== undefined && !Array.isArray(x.programs)) r.add('programs', 'must be an array');
+  programs.forEach((p: unknown, i) => {
+    const pp = `programs[${i}]`;
+    if (!isRec(p)) return;
+    if (typeof p.id === 'string') {
+      if (programIds.has(p.id)) r.add(`${pp}.id`, `duplicate program "${p.id}"`);
+      programIds.add(p.id);
+    }
+  });
 
   // system
   if (!isRec(x.system)) r.add('system', 'missing or not an object');
   else {
     const sys = x.system;
     for (const k of ['hostname', 'user', 'home']) str(r, sys, k, 'system');
+    str(r, sys, 'sudoPassword', 'system', false);
     if (sys.env !== undefined) {
       if (!isRec(sys.env)) r.add('system.env', 'must be an object of strings');
       else for (const [k, v] of Object.entries(sys.env)) if (typeof v !== 'string') r.add(`system.env.${k}`, 'must be a string');
@@ -382,7 +526,7 @@ export function validateScenario(x: unknown): string[] {
       }
     }
     if (!isRec(sys.fs)) r.add('system.fs', 'missing or not an object');
-    else for (const [name, node] of Object.entries(sys.fs)) checkFsNode(r, node, `system.fs[${JSON.stringify(name)}]`);
+    else for (const [name, node] of Object.entries(sys.fs)) checkFsNode(c, node, `system.fs[${JSON.stringify(name)}]`);
   }
   const fsRoot = isRec(x.system) && isRec(x.system.fs) ? x.system.fs : null;
 
@@ -401,6 +545,16 @@ export function validateScenario(x: unknown): string[] {
     }
   }
 
+  programs.forEach((p: unknown, i) => {
+    const pp = `programs[${i}]`;
+    if (!isRec(p)) return r.add(pp, 'must be an object');
+    str(r, p, 'id', pp);
+    if (typeof p.id === 'string' && p.id === '') r.add(`${pp}.id`, 'must not be empty');
+    str(r, p, 'usage', pp, false);
+    checkRules(c, p.rules, pp, setFlags);
+  });
+  for (const ref of c.programRefs) if (!programIds.has(ref.id)) r.add(ref.path, `unknown program "${ref.id}" (not in programs)`);
+
   // steps
   steps.forEach((s: unknown, i) => {
     const p = `steps[${i}]`;
@@ -415,7 +569,8 @@ export function validateScenario(x: unknown): string[] {
     if (s.needs !== undefined && strList(r, s.needs, `${p}.needs`)) {
       (s.needs as string[]).forEach((path, j) => {
         if (!path.startsWith('/')) r.add(`${p}.needs[${j}]`, `must be an absolute path, got "${path}"`);
-        else if (fsRoot && lookup(fsRoot, path) === null) r.add(`${p}.needs[${j}]`, `"${path}" does not exist in system.fs at the start`);
+        else if (c.written.has(path)) return;
+        else if (fsRoot && lookup(fsRoot, path) === null) r.add(`${p}.needs[${j}]`, `"${path}" does not exist in system.fs at the start and no rule writes it`);
         else if (fsRoot && lookup(fsRoot, path) !== 'file') r.add(`${p}.needs[${j}]`, `"${path}" must be a file`);
       });
     }

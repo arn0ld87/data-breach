@@ -12,7 +12,7 @@ und die Mac-App „Data Breach" (Bundle-ID `dev.alex-schneider.databreach`). Bis
 
 - [docs/LOESUNG.md](docs/LOESUNG.md) – Komplettlösung aller 28 Schritte (Spoiler)
 - [docs/WORLD_SPEC.md](docs/WORLD_SPEC.md) – Aufbau der 3D-Welt, Maße, Objekt-IDs und Effekte
-- [docs/SCENARIO_FORMAT.md](docs/SCENARIO_FORMAT.md) – Missionen als Daten: Format, Beispiel Storage Bay, neue Szenarien anlegen
+- [docs/SCENARIO_FORMAT.md](docs/SCENARIO_FORMAT.md) – Missionen als Daten: Format, die drei Stationen als Beispiele, neue Szenarien anlegen
 - [docs/GIT_LFS.md](docs/GIT_LFS.md) – Roh-Assets (Modelle, Sprachaufnahmen) über Git LFS verwalten
 
 ## Voraussetzungen

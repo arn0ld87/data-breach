@@ -1,7 +1,7 @@
-import type { Shell } from '../../shell/types';
+import type { CommandRecord, Shell } from '../../shell/types';
 import type { ExecContext } from '../types';
 import { countInOutput, listedFiles, printed, showedWorkingDir, used } from '../checks.ts';
-import type { Condition } from './schema';
+import type { ArgTest, Condition, RecordTest } from './schema';
 
 /** Mutable facts of one running scenario that conditions can read. */
 export interface ScenarioState {
@@ -20,6 +20,8 @@ export const CONDITION_KEYS = [
   'output',
   'used',
   'ran',
+  'record',
+  'program',
   'raw',
   'fact',
   'cwd',
@@ -41,6 +43,8 @@ export const CONDITION_MODIFIERS: Record<(typeof CONDITION_KEYS)[number], readon
   output: ['times'],
   used: [],
   ran: ['arg', 'code'],
+  record: [],
+  program: ['code'],
   raw: [],
   fact: [],
   cwd: ['orBelow'],
@@ -55,22 +59,62 @@ export const CONDITION_MODIFIERS: Record<(typeof CONDITION_KEYS)[number], readon
 
 const regexCache = new Map<string, RegExp | null>();
 
-/** Compiles a regular expression from data once; null if it is invalid. */
-export function compileRegex(source: string): RegExp | null {
-  let re = regexCache.get(source);
+/** Compiles a regular expression from data once; null if it is invalid. Flags: i, m, s, u. */
+export function compileRegex(source: string, flags = ''): RegExp | null {
+  const key = `${flags}/${source}`;
+  let re = regexCache.get(key);
   if (re === undefined) {
     try {
-      re = new RegExp(source);
+      re = /^[imsu]*$/.test(flags) ? new RegExp(source, flags) : null;
     } catch {
       re = null;
     }
-    regexCache.set(source, re);
+    regexCache.set(key, re);
   }
   return re;
 }
 
-function matches(source: string, text: string): boolean {
-  return compileRegex(source)?.test(text) ?? false;
+function matches(source: string, text: string, flags = ''): boolean {
+  return compileRegex(source, flags)?.test(text) ?? false;
+}
+
+/** The text of argument `index`, or an empty string. */
+export function argValue(args: string[], index: number): string {
+  return args[index] ?? '';
+}
+
+/** Whether one argument test holds for these arguments. */
+export function argMatches(test: ArgTest, args: string[]): boolean {
+  let value = argValue(args, test.arg);
+  if (test.part) value = value.split(test.part.sep)[test.part.index] ?? '';
+  if ('missing' in test) return value === '';
+  if ('digits' in test) return value !== '' && value.replace(/\D/g, '') === test.digits;
+  const wanted = Array.isArray(test.is) ? test.is : [test.is];
+  if (test.ignoreCase) return wanted.some((w) => w.toUpperCase() === value.toUpperCase());
+  return wanted.includes(value);
+}
+
+/** Whether one command record passes all tests of a `record` condition. */
+function recordHolds(r: CommandRecord, t: RecordTest): boolean {
+  if (t.name && !t.name.includes(r.name)) return false;
+  if (t.code !== undefined && r.code !== t.code) return false;
+  if (t.notCode !== undefined && r.code === t.notCode) return false;
+  const arg = t.arg;
+  if (arg !== undefined && !r.args.some((a) => matches(arg, a, t.flags))) return false;
+  if (t.args && !t.args.every((a) => argMatches(a, r.args))) return false;
+  const o = t.stdout;
+  if (o) {
+    const text = o.trim ? r.stdout.trim() : r.stdout;
+    if (o.contains !== undefined && !text.includes(o.contains)) return false;
+    if (o.lacks !== undefined && text.includes(o.lacks)) return false;
+    if (o.matches !== undefined && !matches(o.matches, text, t.flags)) return false;
+    if (o.lines) {
+      const n = text.split('\n').length;
+      if (o.lines.lt !== undefined && !(n < o.lines.lt)) return false;
+      if (o.lines.gt !== undefined && !(n > o.lines.gt)) return false;
+    }
+  }
+  return true;
 }
 
 /** True if the condition holds for the line just entered (`ctx`) and the system it left behind. */
@@ -80,7 +124,8 @@ export function evaluate(cond: Condition, ctx: ExecContext, state: ScenarioState
 
 /**
  * Like `evaluate` but without a line: used inside scenario commands. Conditions about what a line
- * printed or ran (`printed`, `output`, `used`, `ran`, `raw`, `fact`, `killed`) are false here.
+ * printed or ran (`printed`, `output`, `used`, `ran`, `record`, `program`, `raw`, `fact`, `killed`)
+ * are false here.
  */
 export function evaluateStatic(cond: Condition, shell: Shell, state: ScenarioState): boolean {
   return run(cond, shell, null, state);
@@ -115,6 +160,13 @@ function run(cond: Condition, shell: Shell, ctx: ExecContext | null, state: Scen
       return ctx.records.some(
         (r) => names.includes(r.name) && (code === undefined || r.code === code) && (arg === undefined || r.args.some((a) => matches(arg, a))),
       );
+    }
+    case 'record':
+      return ctx ? ctx.records.some((r) => recordHolds(r, c.record as RecordTest)) : false;
+    case 'program': {
+      if (!ctx) return false;
+      const code = c.code as number | undefined;
+      return ctx.programs.some((p) => p.id === c.program && (code === undefined || p.code === code));
     }
     case 'raw':
       return ctx ? matches(c.raw as string, ctx.raw) : false;
