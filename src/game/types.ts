@@ -46,6 +46,13 @@ export interface Step {
   teaches: string[];
   /** TUX-9 after solving: why this command matters on real systems. */
   why: string;
+  /**
+   * One line that solves the step on a system where the earlier steps are solved. Defaults to the
+   * third hint without its "Tippe: " prefix. Used to rebuild a station after `rollback`.
+   */
+  solution?: string;
+  /** Files this step cannot be solved without. If one is gone or empty, Alex points to `rollback`. */
+  needs?: string[];
   /** Win condition, evaluated after every entered line on this station. */
   check: (ctx: ExecContext) => boolean;
   /** World reactions when solved. */

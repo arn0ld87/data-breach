@@ -229,6 +229,7 @@ export const station1: Station = {
     },
     {
       id: 's1-cat',
+      needs: ['/home/operator/README.txt'],
       title: 'Notfallprotokoll lesen',
       brief: 'Da liegt eine README-Datei. Lass dir ihren Inhalt ausgeben – darin steht, was die Schichtleitung hinterlassen hat.',
       hints: [
@@ -255,6 +256,7 @@ export const station1: Station = {
     },
     {
       id: 's1-hidden',
+      needs: ['/srv/storage/maintenance/.access_code'],
       title: 'Versteckte Dateien finden',
       brief: 'Sieh dich im Lager um. Der Wartungsordner wirkt harmlos – aber die Wartung versteckt ihre Dateien. Versteckte Dateien beginnen unter Linux mit einem Punkt.',
       hints: [
@@ -269,6 +271,7 @@ export const station1: Station = {
     },
     {
       id: 's1-code',
+      needs: ['/srv/storage/maintenance/.access_code'],
       title: 'Zugangscode auslesen',
       brief: 'Da ist sie: eine versteckte Datei mit dem Code. Lies sie aus und merk dir die vier Ziffern.',
       hints: [
@@ -296,6 +299,7 @@ export const station1: Station = {
     },
     {
       id: 's1-cp',
+      needs: ['/opt/backup/airlock.conf.bak'],
       title: 'Backup kopieren',
       brief: 'Unter /opt/backup liegt eine Sicherung der Schleusen-Konfiguration. Kopiere sie in das neue Verzeichnis – kopieren, nicht verschieben, das Backup soll bleiben.',
       hints: [

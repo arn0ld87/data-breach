@@ -1,4 +1,5 @@
-import type { ExecContext } from './types';
+import type { Shell } from '../shell/types';
+import type { ExecContext, Step } from './types';
 
 /**
  * Building blocks for step checks. A check asks what the player found out or changed, not which
@@ -35,4 +36,14 @@ export function listedFiles(c: ExecContext): boolean {
 /** How often `needle` shows up in what the whole line printed to the terminal. */
 export function countInOutput(c: ExecContext, needle: string): number {
   return c.result.output.split(needle).length - 1;
+}
+
+/** The line that solves a step on a system where the earlier steps are solved. */
+export function solutionOf(step: Step): string {
+  return step.solution ?? step.hints[2].replace(/^Tippe:\s*/, '');
+}
+
+/** Files the step needs that are gone or empty (so the step can no longer be solved). */
+export function missingFor(step: Step, shell: Shell): string[] {
+  return (step.needs ?? []).filter((path) => !shell.fs.isFile(path) || shell.fs.stat(path)?.size === 0);
 }

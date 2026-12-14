@@ -206,6 +206,7 @@ export const station3: Station = {
   steps: [
     {
       id: 's3-tailf',
+      needs: ['/var/log/reactor.log'],
       title: 'Live-Log beobachten',
       brief: 'Bevor wir etwas anfassen: Schau dem Reaktor-Log live beim Schreiben zu. Die Datei heißt /var/log/reactor.log. Mit Strg+C beendest du die Beobachtung wieder.',
       hints: [
@@ -254,6 +255,7 @@ export const station3: Station = {
     },
     {
       id: 's3-sudo',
+      solution: 'sudo kill -9 7421',
       title: 'Miner mit Root-Rechten beenden',
       brief: 'Die Drohne ist unten! Jetzt der zweite: heat_miner. Der gehört allerdings dem Benutzer root – ein normaler Benutzer darf ihn nicht beenden. Hol dir für diesen einen Befehl Root-Rechte.',
       hints: [
@@ -317,6 +319,7 @@ export const station3: Station = {
     },
     {
       id: 's3-wc',
+      needs: ['/backup/MANIFEST.txt'],
       title: 'Backup-Manifest zählen',
       brief: 'Platz ist wieder da. Bevor wir das Backup einspielen, prüfen wir es: Das Manifest unter /backup muss genau 42 Zeilen haben. Zähl nach – nicht von Hand.',
       hints: [
@@ -333,6 +336,7 @@ export const station3: Station = {
     },
     {
       id: 's3-tar',
+      needs: ['/backup/core_backup.tar.gz'],
       title: 'Kern-Backup entpacken',
       brief: 'Zweiundvierzig – vollständig. Entpacke jetzt das Archiv /backup/core_backup.tar.gz nach /opt/reactor. In /backup selbst darfst du nicht schreiben.',
       hints: [

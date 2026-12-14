@@ -11,6 +11,7 @@ import { station2 } from './station2.ts';
 import { station3 } from './station3.ts';
 import { CHEATSHEET } from './cheatsheet.ts';
 import { SANDBOX_BANNER, sandboxOptions } from './sandbox.ts';
+import { missingFor, solutionOf } from './checks.ts';
 
 const SAVE_KEY = 'data-breach.save.v1';
 const SANDBOX_KEY = 'data-breach.sandbox.v1';
@@ -222,13 +223,13 @@ export class Game {
       const snap = snapshots?.[String(st.sector)];
       const shell = snap ? restoreShell(opts, snap) : createShell(opts);
       st.setup(shell, { isStepDone: (id) => this.done.has(id), say: (t) => this.ui.say(t) });
-      this.registerGameCommands(shell);
+      this.registerGameCommands(shell, st);
       this.shells.set(st.sector, shell);
       this.backends.set(st.sector, this.makeBackend(st, shell));
     }
   }
 
-  private registerGameCommands(shell: Shell): void {
+  private registerGameCommands(shell: Shell, station: Station): void {
     shell.registerCommand(
       'hint',
       () => ({ output: `ALEX: ${this.requestHint()}`, code: 0 }),
@@ -243,6 +244,55 @@ export class Game {
       },
       { name: 'mission', summary: 'show the current objective', synopsis: 'mission', description: 'Prints the current mission objective.' },
     );
+    shell.registerCommand(
+      'rollback',
+      () => {
+        // swap the system once the terminal has printed this output
+        queueMicrotask(() => this.rollbackStation(station));
+        return {
+          output: `rollback: stelle ${station.name} aus dem Abbild 9.4.0 wieder her ...\nrollback: erledigte Schritte werden nachgezogen\nrollback: fertig. Eigene Dateien auf diesem System sind weg.`,
+          code: 0,
+        };
+      },
+      {
+        name: 'rollback',
+        summary: 'restore this station from the last good image',
+        synopsis: 'rollback',
+        description:
+          'Rebuilds the file system and process table of this station from the 9.4.0 image and re-applies every step you already solved. Use it when a file the mission needs was deleted or overwritten. Files you created yourself are lost.',
+      },
+    );
+  }
+
+  /**
+   * Fresh system for one station with the solved steps applied again, so that a deleted or
+   * overwritten mission file never ends the game. Progress, effects and statistics stay.
+   */
+  private rollbackStation(station: Station): void {
+    const opts = station.shellOptions();
+    const shell = createShell(opts);
+    const applied = new Set<string>();
+    let replaying = true;
+    station.setup(shell, { isStepDone: (id) => this.done.has(id) && (!replaying || applied.has(id)), say: (t) => this.ui.say(t) });
+    for (const step of station.steps) {
+      if (!this.done.has(step.id)) continue;
+      try {
+        const res = shell.exec(solutionOf(step));
+        if (res.prompt) shell.answerPrompt(opts.sudoPassword ?? '');
+        step.onDone?.(shell);
+      } catch (err) {
+        console.error('rollback: could not re-apply', step.id, err);
+      }
+      applied.add(step.id);
+    }
+    replaying = false; // the working directory stays where the solved steps left it
+    this.registerGameCommands(shell, station);
+    this.shells.set(station.sector, shell);
+    const backend = this.makeBackend(station, shell);
+    this.backends.set(station.sector, backend);
+    if (this.ui.terminal.isOpen() && this.terminalSector === station.sector) this.ui.terminal.show(backend);
+    this.ui.say('System wiederhergestellt. Deine erledigten Schritte habe ich nachgezogen – wir machen beim aktuellen Ziel weiter.', true);
+    this.save();
   }
 
   private makeBackend(station: Station, shell: Shell): TerminalBackend {
@@ -274,7 +324,7 @@ export class Game {
       id: `station-${station.sector}`,
       title: `operator@${shell.hostname} — ${station.name}`,
       shell,
-      banner: `FacilityOS 9.4.0 (Rollback) · ${station.name} · Notfallkonsole\nTippe "mission" für dein Ziel, "hint" für einen Tipp, "help" für alle Befehle.\n`,
+      banner: `FacilityOS 9.4.0 (Rollback) · ${station.name} · Notfallkonsole\nTippe "mission" für dein Ziel, "hint" für einen Tipp, "help" für alle Befehle.\nEtwas Wichtiges gelöscht? "rollback" stellt dieses System wieder her.\n`,
       exec: (line) => {
         if (!awaiting) {
           pend.records.length = 0;
@@ -360,7 +410,10 @@ export class Game {
     } else {
       const cur = this.current();
       if (cur && cur.station === station) {
-        const r = cur.step.react?.(ctx);
+        const lost = missingFor(cur.step, ctx.shell);
+        const r = lost.length
+          ? `Stopp: ${lost[0]} fehlt oder ist leer – ohne die Datei kommen wir hier nicht weiter. Tippe rollback, das stellt dieses System wieder her; dein Fortschritt bleibt.`
+          : cur.step.react?.(ctx);
         if (r) this.ui.say(r, true);
       }
     }

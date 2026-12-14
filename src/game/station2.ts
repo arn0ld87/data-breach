@@ -247,6 +247,7 @@ export const station2: Station = {
   steps: [
     {
       id: 's2-grep',
+      needs: ['/var/log/security/auth.log'],
       title: 'Fragment A: im Log suchen',
       brief: 'Fragment A steht in /var/log/security/auth.log – zwischen hunderten Zeilen. Lies die Datei nicht von Hand: Lass das System nach dem Wort KEYFRAG_A suchen.',
       hints: [
@@ -265,6 +266,7 @@ export const station2: Station = {
     },
     {
       id: 's2-find',
+      needs: ['/usr/share/misc/.cache/beta.frag'],
       title: 'Fragment B: Datei aufspüren',
       brief: 'Fragment B ist kein Text in einem Log, sondern eine eigene Datei mit der Endung .frag – irgendwo im System. Spür sie auf.',
       hints: [
@@ -279,6 +281,7 @@ export const station2: Station = {
     },
     {
       id: 's2-fragb',
+      needs: ['/usr/share/misc/.cache/beta.frag'],
       title: 'Fragment B auslesen',
       brief: 'Gefunden – tief versteckt in einem Cache-Ordner. Lies die Datei aus.',
       hints: [
@@ -327,6 +330,7 @@ export const station2: Station = {
     },
     {
       id: 's2-head',
+      needs: [SCRIPT],
       title: 'Skript prüfen',
       brief: 'Der Tresor hat ein Skript nach /opt/vault gelegt. Führe nie blind fremde Skripte aus: Schau dir zuerst die ersten Zeilen an – nur den Kopf der Datei.',
       hints: [
@@ -342,6 +346,7 @@ export const station2: Station = {
     },
     {
       id: 's2-chmod',
+      needs: [SCRIPT],
       title: 'Skript ausführbar machen',
       brief: 'Das Skript sieht sauber aus. Versuch es zu starten – und wenn das System sich weigert, schau dir mit ls -l die Rechte an und gib der Datei das fehlende Ausführungsrecht.',
       hints: [
@@ -359,6 +364,7 @@ export const station2: Station = {
     },
     {
       id: 's2-run',
+      needs: [SCRIPT],
       title: 'Schotts auffahren',
       brief: 'Jetzt ist es ausführbar. Starte das Skript – Programme im aktuellen Ordner ruft man mit Punkt und Schrägstrich davor auf.',
       hints: [

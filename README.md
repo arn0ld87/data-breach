@@ -102,6 +102,7 @@ scripts/rig-transfer.mjs  Überträgt das Skelett des alten Scans auf ein neues 
 models-src/, voice-src/ Rohdaten: Modell-Originale und unbearbeitete Sprachaufnahmen
 docs/                   Komplettlösung, Welt-Spezifikation, Git-LFS-Anleitung
 tests/shell/            Vitest-Tests der Shell-Engine inkl. Lösungsweg aller Stationen
+tests/game/             Vitest-Tests der Spiellogik ohne Browser: Durchläufe, Alternativen, Sackgassen, Spielstand
 qa/run-qa.mjs           End-to-End-QA mit Playwright (Screenshots unter qa/screenshots/)
 ```
 
@@ -111,7 +112,7 @@ Neue Missionen entstehen rein deklarativ in `src/game/station*.ts` (Dateisystem,
 ## Tests
 
 ```bash
-npm test          # Unit-Tests der Shell + Lösungsweg aller Stationen
+npm test          # Shell-Engine, Lösungswege aller Stationen, Spiellogik (tests/shell, tests/game)
 npm run typecheck
 npm run qa        # Playwright: kompletter Durchlauf im Headless-Chromium mit Screenshots
 npm run build     # Typecheck + Produktions-Build nach dist/

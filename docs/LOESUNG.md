@@ -74,3 +74,12 @@ Beleg (optional): `cat /var/log/change.log`
 - `mission` zeigt das aktuelle Ziel, `hint` gibt einen Tipp (dreimal für die volle Lösung).
 - Am sichersten in der Reihenfolge oben tippen; der Tresor und das Skript in Sektor 2 gibt es erst nach den Fragmenten.
 - Die drei Belege sind freiwillig und füllen nur die Zeile „Belege gesichert“ am Ende.
+
+## Wenn etwas Wichtiges gelöscht wurde
+
+```bash
+rollback
+```
+
+Stellt das System der aktuellen Station aus dem Abbild wieder her und zieht alle schon gelösten Schritte nach.
+Der Fortschritt bleibt, selbst angelegte Dateien auf diesem System gehen verloren.
