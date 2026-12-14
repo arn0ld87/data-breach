@@ -203,6 +203,35 @@ export const station3: Station = {
       },
     );
   },
+  feedback: [
+    // SIGTERM is ignored: the drone gets angry instead of going down
+    {
+      id: 's3-drone-agitated',
+      // the shell reports a kill only when a process dies, so: a kill aimed at it succeeded and it is still there
+      when: (c) =>
+        alive(c.shell, 'rogue_daemon') &&
+        c.records.some((r) => ['kill', 'killall', 'pkill'].includes(r.name) && r.code === 0 && r.args.some((a) => a === '6660' || a.includes('rogue'))),
+      pulse: 'S3_DRONE_AGITATED',
+      sound: 'spark',
+    },
+    // kill on root's miner without the rights: the rack surges
+    {
+      id: 's3-rack-surge',
+      when: (c) =>
+        alive(c.shell, 'heat_miner') &&
+        c.result.output.includes('Operation not permitted') &&
+        c.records.some((r) => ['kill', 'killall', 'pkill'].includes(r.name) && r.code !== 0),
+      pulse: 'S3_RACK_SURGE',
+      sound: 'spark',
+    },
+    // restart refused or failed: the core flares up
+    {
+      id: 's3-reactor-surge',
+      when: (c) => !reactorRestarted && c.records.some((r) => r.name === 'systemctl' && r.code !== 0 && ['restart', 'start'].includes(r.args[0] ?? '')),
+      pulse: 'S3_REACTOR_SURGE',
+      sound: 'spark',
+    },
+  ],
   steps: [
     {
       id: 's3-tailf',
@@ -229,6 +258,7 @@ export const station3: Station = {
       ],
       teaches: ['ps'],
       why: 'ps aux ist der Blick in den Maschinenraum: Wer läuft, unter welchem Benutzer, mit wie viel CPU und Speicher. Die PID in der zweiten Spalte ist die Adresse, über die man einen Prozess anspricht.',
+      effects: [{ fx: 'S3_DRONE_TAGGED', cam: 'drone', sound: 'unlock' }],
       check: (c) => usedWith(c, ['ps', 'top', 'pgrep'], (r) => r.stdout.includes('rogue_daemon') || /^6660\b/m.test(r.stdout)),
       react: (c) =>
         c.records.some((r) => r.name === 'ps' && r.code === 0 && !r.stdout.includes('rogue_daemon'))
@@ -313,9 +343,9 @@ export const station3: Station = {
       ],
       teaches: ['rm'],
       why: 'rm löscht endgültig – es gibt keinen Papierkorb. Deshalb gilt: erst mit ls prüfen, was man trifft, dann löschen. Und rm -rf zusammen mit sudo tippt man nur, wenn man den Pfad dreimal gelesen hat.',
+      effects: [{ fx: 'S3_DISK_FREED', cam: 'backup', sound: 'powerup' }],
       check: (c) => !c.shell.fs.exists(CORE_DUMP),
       onDone: (shell) => shell.setDisks(disks(8 * GB)),
-      effects: [],
     },
     {
       id: 's3-wc',

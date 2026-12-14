@@ -248,3 +248,77 @@ describe('saving and continuing', () => {
     expect((h.game.debugState().stats as { hints: number }).hints).toBe(4);
   });
 });
+
+describe('the world answers attempts that do not solve a step', () => {
+  const pulses = (h: Harness): unknown[] => h.worldCalls.filter((c) => c[0] === 'pulse').map((c) => c[1]);
+
+  it('wrong airlock code: keypad denies; the right one opens without a pulse', async () => {
+    const h = Harness.start();
+    await h.arriveAt('s1-open');
+    await h.type('airlock open 0000');
+    expect(pulses(h)).toEqual(['S1_KEYPAD_DENIED']);
+    await h.type('airlock open 7391');
+    expect(pulses(h)).toEqual(['S1_KEYPAD_DENIED']);
+    expect(h.fx.has('S1_AIRLOCK_OPEN')).toBe(true);
+  });
+
+  it('wrong vault key: the vault denies, every time', async () => {
+    const h = Harness.start();
+    await h.arriveAt('s2-vault');
+    await h.type('vault unlock AAA-BBB-CCC');
+    await h.type('vault unlock K9X-7QM-XXX');
+    expect(pulses(h)).toEqual(['S2_VAULT_DENIED', 'S2_VAULT_DENIED']);
+  });
+
+  it('plain kill agitates the drone, kill -9 brings it down', async () => {
+    const h = Harness.start();
+    await h.arriveAt('s3-kill');
+    await h.type('kill 6660');
+    expect(pulses(h)).toEqual(['S3_DRONE_AGITATED']);
+    expect(h.audioCalls).toContainEqual(['play', 'spark']);
+    expect(h.fx.has('S3_DRONE_DOWN')).toBe(false);
+    await h.type('kill -9 6660');
+    expect(h.fx.has('S3_DRONE_DOWN')).toBe(true);
+    expect(pulses(h)).toEqual(['S3_DRONE_AGITATED']);
+  });
+
+  it('killing the root process without sudo makes the rack surge', async () => {
+    const h = Harness.start();
+    await h.arriveAt('s3-sudo');
+    await h.type('kill -9 7421');
+    expect(pulses(h)).toEqual(['S3_RACK_SURGE']);
+    expect(h.fx.has('S3_MINER_DOWN')).toBe(false);
+  });
+
+  it('a refused or failing restart makes the reactor surge', async () => {
+    const h = Harness.start();
+    await h.arriveAt('s3-restart');
+    await h.type('systemctl restart reactor');
+    expect(pulses(h)).toEqual(['S3_REACTOR_SURGE']);
+    await h.type('sudo systemctl restart reactor');
+    expect(h.fx.has('S3_REACTOR_STABLE')).toBe(true);
+    expect(pulses(h)).toEqual(['S3_REACTOR_SURGE']);
+  });
+
+  it('every central terminal action has a world effect', async () => {
+    const h = Harness.start();
+    for (const s of [1, 2, 3] as const) await h.solveStation(s);
+    const expected: Record<string, string> = {
+      's1-mv': 'S1_POWER_ON',
+      's2-chmod': 'S2_SCRIPT_ARMED',
+      's2-run': 'S2_SHUTTERS_OPEN',
+      's3-ps': 'S3_DRONE_TAGGED',
+      's3-kill': 'S3_DRONE_DOWN',
+      's3-sudo': 'S3_MINER_DOWN',
+      's3-rm': 'S3_DISK_FREED',
+      's3-tar': 'S3_BACKUP_RESTORED',
+      's3-restart': 'S3_REACTOR_STABLE',
+    };
+    for (const [step, fx] of Object.entries(expected)) {
+      const def = STATIONS.flatMap((s) => s.steps).find((s) => s.id === step)!;
+      expect(def.effects?.map((e) => e.fx), step).toContain(fx);
+      expect(h.fx.has(fx as never), fx).toBe(true);
+    }
+    expect(pulses(h), 'a clean run triggers no denial').toEqual([]);
+  });
+});

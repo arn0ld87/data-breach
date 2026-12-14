@@ -1,5 +1,6 @@
 import type { CommandRecord, ExecResult, KillRecord, ProgramRecord, Shell, ShellOptions } from '../shell/types';
-import type { FxId, SectorId } from '../world/api';
+import type { FxId, PulseId, SectorId } from '../world/api';
+import type { SfxName } from '../audio/api';
 
 /** Everything that happened during one entered terminal line. */
 export interface ExecContext {
@@ -17,6 +18,17 @@ export interface StepEffect {
   cam?: string;
   /** Sound to play together with the effect. */
   sound?: 'door' | 'powerup' | 'vault' | 'explosion' | 'spark' | 'unlock';
+}
+
+/**
+ * A short reaction of the 3D world to something typed at the terminal that is not a solved step:
+ * a wrong code, a signal the process ignored, a refused restart. May fire any number of times.
+ */
+export interface Feedback {
+  id: string;
+  when: (ctx: ExecContext) => boolean;
+  pulse?: PulseId;
+  sound?: SfxName;
 }
 
 /** A radio message from a human colleague (not TUX-9). */
@@ -87,6 +99,8 @@ export interface Station {
   /** Radio after the intro / outro (voice clips `s<n>-radio-intro`, `s<n>-radio-outro`). */
   radioIntro?: RadioLine;
   radioOutro?: RadioLine;
+  /** World reactions to attempts that do not solve a step. */
+  feedback?: Feedback[];
   /** Optional evidence about who caused the outage. */
   evidence?: Evidence[];
 }

@@ -373,6 +373,15 @@ export class Game {
         console.error('evidence check failed', ev.id, err);
       }
     }
+    for (const fb of station.feedback ?? []) {
+      try {
+        if (!fb.when(ctx)) continue;
+        if (fb.pulse) this.world.pulse(fb.pulse);
+        if (fb.sound) this.audio.play(fb.sound);
+      } catch (err) {
+        console.error('feedback check failed', fb.id, err);
+      }
+    }
     for (const step of station.steps) {
       if (this.done.has(step.id)) continue;
       try {

@@ -244,6 +244,10 @@ export const station2: Station = {
       code: 0,
     }));
   },
+  feedback: [
+    // wrong vault key: the fragment indicators flash, the door shudders
+    { id: 's2-vault-denied', when: (c) => c.result.output.includes('vault-01: ACCESS DENIED'), pulse: 'S2_VAULT_DENIED' },
+  ],
   steps: [
     {
       id: 's2-grep',
@@ -356,6 +360,7 @@ export const station2: Station = {
       ],
       teaches: ['chmod'],
       why: 'Unter Linux entscheidet nicht die Dateiendung, sondern das x-Recht, ob etwas ausführbar ist. chmod steuert Lesen, Schreiben und Ausführen für Besitzer, Gruppe und alle anderen – das Fundament der Systemsicherheit.',
+      effects: [{ fx: 'S2_SCRIPT_ARMED', cam: 'shutters', sound: 'unlock' }],
       check: (c) => ((c.shell.fs.stat(SCRIPT)?.mode ?? 0) & 0o100) !== 0,
       react: (c) =>
         c.result.output.includes('Permission denied')

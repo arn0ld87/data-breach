@@ -52,8 +52,8 @@ Doors: opening 3.2 × 3.2 m. Airlock collider is removed at 80 % of `S1_AIRLOCK_
 ## Viewpoints (`debug.viewpoint(sector, name?)`)
 
 - default (no name): overview from just behind the spawn, looking into the room.
-- sector 1: `airlock`, `bridge` · sector 2: `vault`, `shutters` · sector 3: `reactor`, `rack`, `drone`
-  (`drone` looks at the orbit area, or at the wreck once `S3_DRONE_DOWN` is applied).
+- sector 1: `airlock`, `bridge`, `keypad` (close-up of the keypad) · sector 2: `vault`, `shutters` · sector 3: `reactor`, `rack`, `drone`, `backup`
+  (`drone` aims at the live drone from ~4.5 m outside its orbit, so the pose depends on the moment it is called; it looks at the wreck once `S3_DRONE_DOWN` is applied. `shutters` shows the shutters with the script status display; `backup` shows the backup console with the `/var` gauge from the room side).
 
 ## Effects → what changes
 
@@ -64,11 +64,28 @@ Doors: opening 3.2 × 3.2 m. Airlock collider is removed at 80 % of `S1_AIRLOCK_
 | `S1_AIRLOCK_OPEN` | 3.0 s | leaves slide into the wall, steam, status bar + keypad green, passable |
 | `S2_FRAGMENT_1..3` | 1.5 s | vault sockets 1..3 light up cyan |
 | `S2_VAULT_OPEN` | 4.0 s | wheel spins, door pulls out and rolls aside (+Z), glowing data core, burst |
+| `S2_SCRIPT_ARMED` | 1.2 s | script status display above the shutter panel (x 2.45, y 1.93, z −40, facing +Z): red `LOCKED` → amber `ARMED` (small spark burst); shows green `OPEN` once `S2_SHUTTERS_OPEN` runs |
 | `S2_SHUTTERS_OPEN` | 3.8 s | 5 segments retract upward (top first), sparks + dust, amber → green, lasers off, passable |
+| `S3_DRONE_TAGGED` | 1.0 s | amber target marker (ring, rotating ticks, `PID 6660` label; billboarded) shrinks onto the drone and follows it; vanishes as soon as `S3_DRONE_DOWN` starts or is already applied |
 | `S3_DRONE_DOWN` | 3.4 s | drone sputters, spirals down, explodes on the floor (`onSound('explosion')`), smoking wreck stays |
 | `S3_MINER_DOWN` | 3.0 s | hot rack cools: red glow + smoke fade, LEDs flip to green |
+| `S3_DISK_FREED` | 2.5 s | `/var` gauge on a stand on top of the backup console (x −9.2, y 1.5, z −57, facing +X): full red bar `/var 100%` (visible from the start) drops to a short green bar `/var 12%` |
 | `S3_BACKUP_RESTORED` | 3.5 s | four blue data columns rise in the memory pillar |
 | `S3_REACTOR_STABLE` | 4.0 s | core red/orange → cyan, rings settle into synchronized rotation, shockwave, calm bright lighting, ~8 s rising particles |
+
+## Pulses (`pulse(id)`)
+
+Short, repeatable reactions without persistent state: not in `hasFx`, nothing for `applyInstant`, `reset()` lets them end. Calling a pulse again restarts it. A pulse is a no-op once the effect in the last column is applied (and ends early if it is applied while the pulse runs). Pulse timers advance only while the sector is rendered.
+
+| pulse | duration | visible result | no-op after |
+|---|---|---|---|
+| `S1_KEYPAD_DENIED` | 0.8 s | keypad at (2.45, 1.4, −17.9) flashes red twice (`DENIED`), red glow + light | `S1_AIRLOCK_OPEN` |
+| `S2_VAULT_DENIED` | 0.8 s | the three vault sockets (east wall, y 3.68) flash red twice, door shudders; afterwards back to the exact previous state (lit fragments stay lit) | `S2_VAULT_OPEN` |
+| `S3_DRONE_AGITATED` | 3 s | drone flares red (big halo, bright eye, brighter light), jerks and orbits up to 2.3× faster, then calms down | `S3_DRONE_DOWN` |
+| `S3_RACK_SURGE` | 1.5 s | hot rack (10.45, −56.55) spits sparks and smoke into the room, red glow flares | `S3_MINER_DOWN` |
+| `S3_REACTOR_SURGE` | 2 s | reactor core flares white-orange, rings spin up, jagged arcs and sparks around the core | `S3_REACTOR_STABLE` |
+
+World sounds: `onSound('spark')` is emitted at the start of the drone/rack/reactor pulses.
 
 All effects are idempotent and order-independent; `applyInstant` / `debug.finishAnimations` jump to the end state without particles or sounds; `reset()` restores the broken state.
 

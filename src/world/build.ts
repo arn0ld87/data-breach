@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { FxId, Interactable, SectorId, WorldSound } from './api';
+import type { FxId, Interactable, PulseId, SectorId, WorldSound } from './api';
 import type { Mats } from './materials';
 import type { Particles } from './particles';
 import { labelTex, mk, type G2D, type LabelOpts, type Tex } from './textures';
@@ -40,6 +40,9 @@ export interface FxState {
   miner: number;
   backup: number;
   stable: number;
+  script: number;
+  tagged: number;
+  disk: number;
 }
 export const FX_DEF: Record<FxId, { key: keyof FxState; dur: number }> = {
   S1_CODE_ACCEPTED: { key: 'code', dur: 1.5 },
@@ -49,9 +52,12 @@ export const FX_DEF: Record<FxId, { key: keyof FxState; dur: number }> = {
   S2_FRAGMENT_2: { key: 'frag2', dur: 1.5 },
   S2_FRAGMENT_3: { key: 'frag3', dur: 1.5 },
   S2_VAULT_OPEN: { key: 'vault', dur: 4.0 },
+  S2_SCRIPT_ARMED: { key: 'script', dur: 1.2 },
   S2_SHUTTERS_OPEN: { key: 'shutters', dur: 3.8 },
+  S3_DRONE_TAGGED: { key: 'tagged', dur: 1.0 },
   S3_DRONE_DOWN: { key: 'drone', dur: 3.4 },
   S3_MINER_DOWN: { key: 'miner', dur: 3.0 },
+  S3_DISK_FREED: { key: 'disk', dur: 2.5 },
   S3_BACKUP_RESTORED: { key: 'backup', dur: 3.5 },
   S3_REACTOR_STABLE: { key: 'stable', dur: 4.0 },
 };
@@ -80,6 +86,10 @@ export interface Sector {
   update(dt: number, t: number, st: FxState): void;
   /** Called every frame while an effect animates (prev -> p), for particles / sounds. */
   onFx(id: FxId, prev: number, p: number, dt: number, st: FxState): void;
+  /** Start/restart a short pulse of this sector (no persistent state; timers run in update()). */
+  pulse?(id: PulseId): void;
+  /** Live position of the rogue drone (sector 3 only), for camera helpers. */
+  dronePos?: THREE.Vector3;
   reset(): void;
 }
 

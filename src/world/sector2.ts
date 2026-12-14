@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brandSign } from './brand';
-import type { FxId } from './api';
+import type { FxId, PulseId } from './api';
 import { Batch, clamp01, crossed, glow, label, lerp, lightDef, proxy, scanlines, Screen, solid, ss, type Ctx, type FxState, type Sector } from './build';
 import { C1, C2, DOOR_H, DOOR_W, H2, HC, itemById, S2, SHUTTER_Z, TERMINALS } from './layout';
 import { beacon, ceilingLamp, corridor, crateStack, doorFrame, driftHaze, haze, room, stencil, terminalConsole, terminalScreen } from './props';
@@ -276,6 +276,33 @@ export function buildSector2(ctx: Ctx): Sector {
   b.box(M.status2, 0.3, 0.3, 0.03, 2.45, 1.48, S2.minZ + 0.11);
   b.box(M.hazard, 0.3, 0.1, 0.03, 2.45, 1.2, S2.minZ + 0.11);
   proxy(ctx, itemById('s2-shutters'), 2.15, 0.95, S2.minZ - 0.2, 2.75, 1.85, S2.minZ + 0.2);
+  // script status display above the panel: LOCKED (red) -> ARMED (amber) -> OPEN (green)
+  let scriptMode = -1;
+  const scriptScreen = new Screen(128, 40, 4, (g: G2D, w: number, h: number) => {
+    const st = st0.st;
+    const mode = !st ? 0 : st.shutters >= 0.7 ? 2 : st.script >= 0.5 ? 1 : 0;
+    const dark = ['#2a0a08', '#2a1c06', '#08240f'][mode]!;
+    const col = ['#ff3a2a', '#ffb02a', '#3dff7a'][mode]!;
+    g.fillStyle = dark;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = col;
+    g.lineWidth = 3;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = col;
+    g.font = `bold 24px ${FONT_MONO}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(['LOCKED', 'ARMED', 'OPEN'][mode]!, w / 2, h / 2 + 1);
+    scanlines(g, w, h, 0.18);
+  });
+  ctx.screens.push(scriptScreen);
+  b.box(M.gun, 0.62, 0.26, 0.08, 2.45, 1.93, S2.minZ + 0.04);
+  b.box(M.steel, 0.04, 0.24, 0.04, 2.45, 1.78, S2.minZ + 0.04);
+  const scriptMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.175), scriptScreen.mat);
+  scriptMesh.position.set(2.45, 1.93, S2.minZ + 0.085);
+  root.add(scriptMesh);
+  const scriptGlow = glow(root, ctx.T, 0xff3a2a, 0.9, 2.45, 1.93, S2.minZ + 0.15, 0.35);
+  label(root, 'SCRIPT', 2.45, 2.12, S2.minZ + 0.085, 0, 0.06, { color: '#9fb4c8', wear: 0 });
   const beacons = [beacon(ctx, 0xffa01a, -2.9, 4.9, -38.9, 2.6), beacon(ctx, 0xffa01a, 2.9, 4.9, -38.9, 2.6)];
 
   /* ---- lights ---- */
@@ -285,6 +312,10 @@ export function buildSector2(ctx: Ctx): Sector {
   const cAmber = new THREE.Color(0xffa01a);
   const cGreen = new THREE.Color(0x35ff78);
   const tmp = new THREE.Color();
+  const cRedS = new THREE.Color(0xff3a2a);
+  const cCyanS = new THREE.Color(0x35e6ff);
+  // vault "denied" pulse: sockets flash red twice + door shudder over 0.8 s (-1 = idle)
+  let denyT = -1;
   const frag = (st: FxState, i: number): number => (i === 0 ? st.frag1 : i === 1 ? st.frag2 : st.frag3);
 
   const sector: Sector = {
@@ -306,6 +337,17 @@ export function buildSector2(ctx: Ctx): Sector {
       laserMat.opacity = lf;
       doorLasers.visible = st.shutters < 0.12;
       doorLasers.position.x = Math.sin(t * 1.3) * 0.12;
+      // vault denied pulse (ends early once the vault opens)
+      let vflash = false;
+      let shudder = 0;
+      if (denyT >= 0) {
+        denyT += dt;
+        if (denyT >= 0.8 || st.vault > 0) denyT = -1;
+        else {
+          vflash = denyT % 0.4 < 0.25;
+          shudder = 1 - denyT / 0.8;
+        }
+      }
       // vault sockets
       let fsum = 0;
       for (let i = 0; i < 3; i++) {
@@ -314,6 +356,12 @@ export function buildSector2(ctx: Ctx): Sector {
         const k = ss(f, 0, 0.5) * (f < 1 ? 0.75 + 0.25 * Math.sin(t * 30) : 1);
         sockets[i]!.color.setRGB(lerp(0.06, 0.15, k), lerp(0.09, 1.25, k), lerp(0.11, 1.5, k));
         socketGlow[i]!.material.opacity = k * 0.45;
+        socketGlow[i]!.material.color.copy(cCyanS);
+        if (vflash) {
+          sockets[i]!.color.setRGB(1.7, 0.1, 0.07);
+          socketGlow[i]!.material.color.copy(cRedS);
+          socketGlow[i]!.material.opacity = 0.75;
+        }
       }
       // vault door: spin wheel, pull out, roll aside
       const vp = st.vault;
@@ -332,6 +380,13 @@ export function buildSector2(ctx: Ctx): Sector {
       coreGlow.material.opacity = open * 0.55 * pulse;
       sec[0]!.intensity = fsum * 2.5 + open * 34 * pulse;
       sec[0]!.pos.x = lerp(6.5, 7.3, open);
+      sec[0]!.color.setHex(vflash ? 0xff2a1a : 0x35e6ff);
+      if (vflash) sec[0]!.intensity += 14;
+      if (shudder > 0) {
+        door.position.x += Math.sin(t * 90) * 0.022 * shudder;
+        door.position.y += Math.sin(t * 77 + 1) * 0.012 * shudder;
+        door.position.z += Math.sin(t * 63 + 2) * 0.012 * shudder;
+      }
       // shutters
       const sp = st.shutters;
       for (let i = 0; i < SEG_N; i++) {
@@ -344,6 +399,14 @@ export function buildSector2(ctx: Ctx): Sector {
       shutCol.on = !passable;
       shutProxy.on = !passable;
       const go = ss(sp, 0.7, 1);
+      // script status display
+      const smode = sp >= 0.7 ? 2 : st.script >= 0.5 ? 1 : 0;
+      if (smode !== scriptMode) {
+        scriptMode = smode;
+        scriptScreen.redraw(t);
+        scriptGlow.material.color.setHex([0xff3a2a, 0xffb02a, 0x3dff7a][smode]!);
+      }
+      scriptGlow.material.opacity = smode === 0 ? 0.3 : 0.4 + 0.1 * Math.sin(t * 4);
       tmp.lerpColors(cAmber, cGreen, go);
       M.status2.color.copy(tmp).multiplyScalar(1.35);
       const moving = sp > 0 && sp < 1;
@@ -368,6 +431,11 @@ export function buildSector2(ctx: Ctx): Sector {
           const i = id === 'S2_FRAGMENT_1' ? 0 : id === 'S2_FRAGMENT_2' ? 1 : 2;
           ctx.sparks.emit({ n: n(26), x: 7.35, y: 3.68, z: VAULT.z - 0.7 + i * 0.7, vr: 1.3, vx: -1.2, life: 0.5, lifeR: 0.7, s0: 0.07, s1: 0.01, c0: [0.6, 2, 2.3], c1: [0.1, 0.5, 1.6], g: 2.5 });
         }
+      } else if (id === 'S2_SCRIPT_ARMED') {
+        if (crossed(prev, p, 0.4)) {
+          ctx.sound('spark');
+          ctx.sparks.emit({ n: n(18), x: 2.45, y: 1.93, z: S2.minZ + 0.15, sx: 0.25, vr: 0.9, vz: 0.5, life: 0.5, lifeR: 0.5, s0: 0.06, s1: 0.01, c0: [2.3, 1.5, 0.3], c1: [1.6, 0.6, 0.05], g: 2 });
+        }
       } else if (id === 'S2_VAULT_OPEN') {
         if (crossed(prev, p, 0.25)) ctx.sound('spark');
         if (crossed(prev, p, 0.44)) {
@@ -391,6 +459,9 @@ export function buildSector2(ctx: Ctx): Sector {
           ctx.smoke.emit({ n: 1, x: 0, y: DOOR_H - 0.1, z: -39.85, sx: 1.5, vy: -0.7, vz: 0.35, vr: 0.25, life: 1.6, lifeR: 1.2, s0: 0.3, s1: 1.3, c0: [0.5, 0.46, 0.4], c1: [0.35, 0.33, 0.3], a: 0.3, drag: 0.7 });
         }
       }
+    },
+    pulse(id: PulseId) {
+      if (id === 'S2_VAULT_DENIED') denyT = 0;
     },
     reset() {
       /* state-driven; nothing persistent */
