@@ -211,17 +211,44 @@ async function main() {
     await typeLine('clear');
     await shot('03-terminal-open');
 
+    // Failed attempts must reach the 3D world as a pulse: spy on the real world object the game calls.
+    // Installed again after every page reload (the save/load checks reload in between).
+    const spyPulses = () =>
+      page.evaluate(() => {
+        if (window.__pulses) return;
+        const w = window.__kb.world;
+        const orig = w.pulse.bind(w);
+        window.__pulses = [];
+        w.pulse = (id) => { window.__pulses.push(id); orig(id); };
+      });
+    const WRONG_FIRST = {
+      's1-open': ['airlock open 0000', 'S1_KEYPAD_DENIED'],
+      's2-vault': ['vault unlock AAA-BBB-CCC', 'S2_VAULT_DENIED'],
+      's3-kill': ['kill 6660', 'S3_DRONE_AGITATED'],
+      's3-sudo': ['kill -9 7421', 'S3_RACK_SURGE'],
+      's3-restart': ['systemctl restart reactor', 'S3_REACTOR_SURGE'],
+    };
+
     const runSector = async (sector) => {
       for (const [id, cmd, fx, pw] of SOLUTIONS[sector]) {
         await waitCine();
+        if (WRONG_FIRST[id]) {
+          const [wrong, pulse] = WRONG_FIRST[id];
+          await spyPulses();
+          await typeLine(wrong);
+          await sleep(250);
+          ok(`  failed attempt "${wrong}" pulses ${pulse} in the world`, await page.evaluate((p) => window.__pulses.includes(p), pulse));
+          ok(`  ...and does not solve ${id}`, !(await state()).done.includes(id));
+        }
         await typeLine(cmd);
         if (pw) {
           const isPw = await page.evaluate(() => document.querySelector('.term-input').type === 'password');
           if (isPw) await typeLine(pw);
         }
         if (cmd.startsWith('tail -f')) {
-          await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
-          ok('tail -f streams lines live', /rogue_daemon/.test(await termText()));
+          // rogue_daemon is the second followed line (700 ms apart); wait for it instead of guessing the frame rate
+          const streamed = await waitFor(() => /rogue_daemon/.test((document.querySelector('.term-out')?.innerText ?? '').split('tail -f').pop()), null, 8000);
+          ok('tail -f streams lines live', streamed);
           await page.keyboard.press('Control+c');
           await sleep(100);
         }
