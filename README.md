@@ -12,6 +12,7 @@ und die Mac-App „Data Breach" (Bundle-ID `dev.alex-schneider.databreach`). Bis
 
 - [docs/LOESUNG.md](docs/LOESUNG.md) – Komplettlösung aller 28 Schritte (Spoiler)
 - [docs/WORLD_SPEC.md](docs/WORLD_SPEC.md) – Aufbau der 3D-Welt, Maße, Objekt-IDs und Effekte
+- [docs/SCENARIO_FORMAT.md](docs/SCENARIO_FORMAT.md) – Missionen als Daten: Format, Beispiel Storage Bay, neue Szenarien anlegen
 - [docs/GIT_LFS.md](docs/GIT_LFS.md) – Roh-Assets (Modelle, Sprachaufnahmen) über Git LFS verwalten
 
 ## Voraussetzungen
@@ -100,7 +101,7 @@ macos/                  Native Mac-App (Swift-Package, WKWebView-Hülle, build.s
 scripts/voice-lines.ts  Erzeugt die Sprechzeilen aus den Spieltexten
 scripts/rig-transfer.mjs  Überträgt das Skelett des alten Scans auf ein neues Alex-Modell
 models-src/, voice-src/ Rohdaten: Modell-Originale und unbearbeitete Sprachaufnahmen
-docs/                   Komplettlösung, Welt-Spezifikation, Git-LFS-Anleitung
+docs/                   Komplettlösung, Welt-Spezifikation, Szenario-Format, Git-LFS-Anleitung
 tests/shell/            Vitest-Tests der Shell-Engine inkl. Lösungsweg aller Stationen
 tests/game/             Vitest-Tests der Spiellogik ohne Browser: Durchläufe, Alternativen, Sackgassen, Spielstand
 qa/run-qa.mjs           End-to-End-QA mit Playwright (Screenshots unter qa/screenshots/)
