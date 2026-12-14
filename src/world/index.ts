@@ -13,7 +13,7 @@ import { buildSector1 } from './sector1';
 import { buildSector2 } from './sector2';
 import { buildSector3 } from './sector3';
 import { makeTextures } from './textures';
-import { Alex } from './alex';
+import { Alex } from './alex/index.ts';
 
 export * from './api';
 
