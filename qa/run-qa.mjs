@@ -137,7 +137,7 @@ async function main() {
     // ---------------------------------------------------------------- sector 1
     console.log('\n[2] Sector 1 – Storage Bay');
     await page.locator('.menu .btn', { hasText: 'Neues Spiel' }).click();
-    await sleep(1800);
+    await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
     let s = await state();
     ok('new game starts in sector 1', s.mode === 'play' && s.sector === 1 && s.current === 's1-pwd', JSON.stringify({ mode: s.mode, sector: s.sector, current: s.current }));
     await shot('02-sector1-spawn');
@@ -220,7 +220,7 @@ async function main() {
           if (isPw) await typeLine(pw);
         }
         if (cmd.startsWith('tail -f')) {
-          await sleep(1800);
+          await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
           ok('tail -f streams lines live', /rogue_daemon/.test(await termText()));
           await page.keyboard.press('Control+c');
           await sleep(100);
@@ -312,7 +312,7 @@ async function main() {
     ok('menu offers "Fortsetzen" after reload', (await page.locator('.menu .btn', { hasText: 'Fortsetzen' }).count()) === 1);
     await shot('06-menu-with-save');
     await page.locator('.menu .btn', { hasText: 'Fortsetzen' }).click();
-    await sleep(1800);
+    await sleep(2600); // rogue_daemon is the second followed line (700 ms apart); leave room for a slow headless frame rate
     s = await state();
     ok('progress restored from localStorage', s.done.length === savedBefore.done.length && s.unlocked.length === savedBefore.unlocked.length, `${s.done.length} steps, ${s.unlocked.length} commands`);
     ok('world effects restored', (await hasFx('S1_AIRLOCK_OPEN')) && (await hasFx('S2_SHUTTERS_OPEN')));
