@@ -1,6 +1,7 @@
 import type { Station } from './types.ts';
 import type { DiskSpec, Shell } from '../shell/types.ts';
 import { makeLog } from './loggen.ts';
+import { usedWith } from './checks.ts';
 
 const SUDO_PW = 'kernel09';
 const CORE_DUMP = '/var/crash/rogue_daemon.core';
@@ -214,7 +215,7 @@ export const station3: Station = {
       ],
       teaches: ['tail -f'],
       why: 'tail -f ist der Live-Monitor jedes Admins: Man lässt das Log mitlaufen, löst im zweiten Terminal den Fehler aus und sieht sofort, was passiert. Das Log nennt dir gerade zwei Prozesse beim Namen.',
-      check: (c) => c.records.some((r) => r.name === 'tail' && r.code === 0 && r.args.some((a) => /^-[a-z0-9]*f/i.test(a) || a === '--follow')),
+      check: (c) => c.records.some((r) => r.name === 'tail' && r.code === 0 && r.args.some((a) => /^-[a-z0-9]*f/i.test(a) || a.startsWith('--follow'))),
     },
     {
       id: 's3-ps',
@@ -227,7 +228,7 @@ export const station3: Station = {
       ],
       teaches: ['ps'],
       why: 'ps aux ist der Blick in den Maschinenraum: Wer läuft, unter welchem Benutzer, mit wie viel CPU und Speicher. Die PID in der zweiten Spalte ist die Adresse, über die man einen Prozess anspricht.',
-      check: (c) => c.records.some((r) => (r.name === 'ps' || r.name === 'top') && r.stdout.includes('rogue_daemon')),
+      check: (c) => usedWith(c, ['ps', 'top', 'pgrep'], (r) => r.stdout.includes('rogue_daemon') || /^6660\b/m.test(r.stdout)),
       react: (c) =>
         c.records.some((r) => r.name === 'ps' && r.code === 0 && !r.stdout.includes('rogue_daemon'))
           ? 'Das sind nur die Prozesse deines Terminals. Häng die Optionen a, u und x an, dann siehst du alle.'
@@ -294,7 +295,10 @@ export const station3: Station = {
       ],
       teaches: ['du'],
       why: 'df zeigt die Platte, du zeigt den Schuldigen. Mit du -sh und einem Sternchen arbeitet man sich Ebene für Ebene zum Platzfresser vor – meistens sind es Logs, Core-Dumps oder vergessene Backups.',
-      check: (c) => c.records.some((r) => r.name === 'du' && r.code === 0 && r.stdout.includes('crash')),
+      check: (c) =>
+        usedWith(c, ['du'], (r) => r.code === 0 && r.stdout.includes('crash')) ||
+        // a long listing or a size search that names the core dump finds the same culprit
+        usedWith(c, ['ls', 'dir', 'find'], (r) => r.stdout.includes('rogue_daemon.core') && (r.name === 'find' || r.args.some((a) => /^-[a-zA-Z]*l/.test(a)))),
     },
     {
       id: 's3-rm',
@@ -322,7 +326,10 @@ export const station3: Station = {
       ],
       teaches: ['wc'],
       why: 'wc -l zählt Zeilen – allein unscheinbar, am Ende einer Pipe unschlagbar: Wie viele Fehler stehen im Log? Wie viele Benutzer sind angemeldet? grep, Pipe, wc -l – und du hast die Zahl.',
-      check: (c) => c.records.some((r) => r.name === 'wc' && r.code === 0 && /\b42\b/.test(r.stdout)),
+      check: (c) =>
+        usedWith(c, ['wc'], (r) => r.code === 0 && /\b42\b/.test(r.stdout)) ||
+        // grep -c counts lines too
+        usedWith(c, ['grep', 'egrep', 'fgrep'], (r) => /^(.*:)?42$/.test(r.stdout.trim())),
     },
     {
       id: 's3-tar',

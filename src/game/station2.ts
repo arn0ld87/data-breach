@@ -1,5 +1,6 @@
 import type { Station } from './types.ts';
 import { makeLog } from './loggen.ts';
+import { countInOutput, printed } from './checks.ts';
 
 const FRAG_A = 'K9X';
 const FRAG_B = '7QM';
@@ -273,7 +274,8 @@ export const station2: Station = {
       ],
       teaches: ['find'],
       why: 'find durchsucht Verzeichnisbäume nach Name, Typ, Größe oder Alter. Admins finden damit vergessene Konfigs, riesige Dateien oder alles, was sich in den letzten Minuten geändert hat.',
-      check: (c) => c.records.some((r) => r.name === 'find' && r.stdout.includes('beta.frag')),
+      // find, ls -R, tree -a, grep -r ...: whatever turns up the file (or already its content)
+      check: (c) => printed(c, 'beta.frag') || printed(c, `KEYFRAG_B=${FRAG_B}`),
     },
     {
       id: 's2-fragb',
@@ -286,7 +288,7 @@ export const station2: Station = {
       ],
       teaches: [],
       why: 'Zwei Fragmente. Merke: find liefert Pfade, cat oder grep den Inhalt – in der Praxis kombiniert man beides ständig.',
-      check: (c) => c.records.some((r) => r.stdout.includes(`KEYFRAG_B=${FRAG_B}`)),
+      check: (c) => printed(c, `KEYFRAG_B=${FRAG_B}`),
       effects: [{ fx: 'S2_FRAGMENT_2', cam: 'vault', sound: 'unlock' }],
     },
     {
@@ -301,9 +303,8 @@ export const station2: Station = {
       teaches: ['|', 'tail'],
       why: 'Die Pipe ist die Superkraft der Shell: kleine Werkzeuge werden zu einer Kette verbunden. grep filtert, tail nimmt das Ende – so analysiert man in Sekunden Logs mit Millionen Zeilen.',
       check: (c) =>
-        c.raw.includes('|') &&
-        c.result.output.includes(`KEYFRAG_C=${FRAG_C}`) &&
-        (c.result.output.match(/KEYFRAG_C=/g) ?? []).length === 1,
+        // the newest fragment alone on screen: a pipe is the short way, a temp file works as well
+        c.result.output.includes(`KEYFRAG_C=${FRAG_C}`) && countInOutput(c, 'KEYFRAG_C=') === 1,
       effects: [{ fx: 'S2_FRAGMENT_3', cam: 'vault', sound: 'unlock' }],
       react: (c) =>
         (c.result.output.match(/KEYFRAG_C=/g) ?? []).length > 1
@@ -335,7 +336,8 @@ export const station2: Station = {
       ],
       teaches: ['head'],
       why: 'head zeigt den Anfang einer Datei. Die erste Zeile eines Skripts, der Shebang, verrät, welcher Interpreter es ausführt. Ein kurzer Blick hinein, bevor man etwas startet, hat schon viele Server gerettet.',
-      check: (c) => c.records.some((r) => r.name === 'head' && r.stdout.includes('#!/bin/bash')),
+      // head, cat, less, sed -n ...: the point is to read the script before running it
+      check: (c) => printed(c, '#!/bin/bash'),
       radio: { from: 'alex', text: 'Erst hineinschauen, dann starten. Hätte das heute Nacht jemand mit dem Update gemacht, lägen wir alle im Bett.' },
     },
     {

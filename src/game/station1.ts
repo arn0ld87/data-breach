@@ -1,5 +1,6 @@
 import type { Station } from './types.ts';
-import { makeLog, ran } from './loggen.ts';
+import { makeLog } from './loggen.ts';
+import { listedFiles, printed, showedWorkingDir } from './checks.ts';
 
 const CODE = '7391';
 const CONF = '/srv/airlock/config/airlock.conf';
@@ -215,7 +216,7 @@ export const station1: Station = {
       ],
       teaches: ['pwd'],
       why: 'Mit pwd weißt du immer, wo du stehst. Auf echten Servern prüft man das, bevor man etwas löscht oder verschiebt – ein Befehl im falschen Verzeichnis kann teuer werden.',
-      check: (c) => ran(c.records, 'pwd'),
+      check: (c) => showedWorkingDir(c),
     },
     {
       id: 's1-ls',
@@ -224,7 +225,7 @@ export const station1: Station = {
       hints: ['Der Befehl heißt "list" – abgekürzt auf zwei Buchstaben.', 'l und s.', 'Tippe: ls'],
       teaches: ['ls'],
       why: 'ls ist der meistgetippte Befehl überhaupt. Er zeigt den Inhalt eines Verzeichnisses – mit ls -l bekommst du zusätzlich Rechte, Besitzer und Größe.',
-      check: (c) => ran(c.records, 'ls'),
+      check: (c) => listedFiles(c),
     },
     {
       id: 's1-cat',
@@ -263,7 +264,8 @@ export const station1: Station = {
       ],
       teaches: ['ls -a'],
       why: 'Dateien mit führendem Punkt sind versteckt – so liegen in jedem Home-Verzeichnis Konfigurationen wie .bashrc oder .ssh. Mit ls -la siehst du wirklich alles.',
-      check: (c) => c.records.some((r) => r.name === 'ls' && r.stdout.includes('.access_code')),
+      // any listing that shows the hidden file counts; reading the code proves it was found too
+      check: (c) => printed(c, '.access_code') || printed(c, CODE),
     },
     {
       id: 's1-code',
@@ -276,7 +278,7 @@ export const station1: Station = {
       ],
       teaches: [],
       why: 'Code gefunden – das Tastenfeld an der Schleuse hat ihn registriert. Übrigens: Zugangsdaten im Klartext in Dateien abzulegen ist ein klassischer Sicherheitsfehler, den Admins bei Audits genau so aufspüren.',
-      check: (c) => c.records.some((r) => r.stdout.includes(CODE)),
+      check: (c) => printed(c, CODE),
       effects: [{ fx: 'S1_CODE_ACCEPTED', cam: 'airlock', sound: 'unlock' }],
     },
     {
