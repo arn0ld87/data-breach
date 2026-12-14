@@ -315,12 +315,31 @@ export function createWorld(container: HTMLElement, opts: WorldOptions = {}): Wo
     stat.triangles = renderer.info.render.triangles;
   };
 
+  // Retina resolution with bloom is fill-rate bound on integrated GPUs (M3: ~31 fps at ratio 2,
+  // 60 at ratio 1). Drop to ratio 1 once the frame rate stays low; never raise it again, so the
+  // picture does not pump.
+  let slowFor = 0;
+  const adaptResolution = (raw: number): void => {
+    const ratio = renderer.getPixelRatio();
+    if (ratio <= 1 || raw <= 0 || raw > 0.25 || document.hidden) {
+      slowFor = 0; // nothing to lower, or a hitch / hidden tab that says nothing about render cost
+      return;
+    }
+    slowFor = stat.fps < 50 ? slowFor + raw : 0;
+    if (slowFor < 1.5) return;
+    slowFor = 0;
+    stat.fps = 60; // restart the average on the new resolution
+    renderer.setPixelRatio(1); // measured in WKWebView: 1.5 and 1.25 gain little (46-48 fps), 1 reaches 60
+    resize();
+  };
+
   const frame = (now: number): void => {
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const raw = (now - last) / 1000;
     last = now;
     if (raw > 0) stat.fps += (1 / raw - stat.fps) * 0.08;
+    adaptResolution(raw);
     step(Math.min(0.1, Math.max(0, raw)));
     render();
   };
