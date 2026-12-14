@@ -1,4 +1,4 @@
-import './style.css';
+import './styles/index.css';
 import { createWorld } from './world/index.ts';
 import { createAudio } from './audio/index.ts';
 import { Ui } from './ui/ui.ts';

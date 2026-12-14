@@ -1,0 +1,10 @@
+/* Order matters: later files override earlier ones. */
+@import './base.css'; /* tokens, reset, page, shared controls */
+@import './hud.css'; /* objective, progress, crosshair, sector banner, toasts */
+@import './companion.css'; /* Alex's speech bubble and the radio box */
+@import './terminal.css'; /* in-game terminal and its side column */
+@import './cinematic.css'; /* security-camera cut and letterbox bars */
+@import './overlays.css'; /* menu, pause, credits */
+@import './cheatsheet.css'; /* command cheatsheet */
+@import './victory.css'; /* victory screen */
+@import './responsive.css'; /* small screens and reduced motion (must stay last) */

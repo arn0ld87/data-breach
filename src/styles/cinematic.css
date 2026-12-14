@@ -1,0 +1,58 @@
+/* ------------------------------------------------------------- cinematic */
+.cine {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: repeating-linear-gradient(rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.16) 2px 4px);
+}
+
+.cine-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9vh;
+  background: #000;
+  animation: bar-in 0.3s var(--ease-out);
+}
+
+.cine-bar.top {
+  top: 0;
+  --from: -100%;
+}
+
+.cine-bar.bottom {
+  bottom: 0;
+  --from: 100%;
+}
+
+@keyframes bar-in {
+  from {
+    transform: translateY(var(--from));
+  }
+}
+
+.cine-label {
+  position: absolute;
+  left: 2rem;
+  top: calc(9vh + 1rem);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  letter-spacing: 0.16em;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+
+.cine-rec {
+  position: absolute;
+  right: 2rem;
+  top: calc(9vh + 1rem);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--red);
+  animation: blink 0.8s steps(2) infinite alternate;
+}
+
+.cine-on .objective,
+.cine-on .keys {
+  opacity: 0;
+}
