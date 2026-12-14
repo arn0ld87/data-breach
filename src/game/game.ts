@@ -12,9 +12,21 @@ import { station3 } from './station3.ts';
 import { CHEATSHEET } from './cheatsheet.ts';
 import { SANDBOX_BANNER, sandboxOptions } from './sandbox.ts';
 
-const SAVE_KEY = 'kernel-breach.save.v1';
-const SANDBOX_KEY = 'kernel-breach.sandbox.v1';
-const MUTE_KEY = 'kernel-breach.muted';
+const SAVE_KEY = 'data-breach.save.v1';
+const SANDBOX_KEY = 'data-breach.sandbox.v1';
+const MUTE_KEY = 'data-breach.muted';
+
+// The game was called "Kernel Breach" before; carry saves made under that name over once.
+try {
+  for (const key of [SAVE_KEY, SANDBOX_KEY, MUTE_KEY]) {
+    const old = key.replace('data-breach', 'kernel-breach');
+    const value = localStorage.getItem(old);
+    if (value !== null && localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    localStorage.removeItem(old);
+  }
+} catch {
+  // storage unavailable: nothing to carry over
+}
 
 export const STATIONS: Station[] = [station1, station2, station3];
 

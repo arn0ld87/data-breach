@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>dev.alex-schneider.kernelbreach</string>
-<key>CFBundleName</key><string>Kernel Breach</string>
-<key>CFBundleDisplayName</key><string>Kernel Breach</string>
-<key>CFBundleExecutable</key><string>KernelBreach</string>
+<key>CFBundleIdentifier</key><string>dev.alex-schneider.databreach</string>
+<key>CFBundleName</key><string>Data Breach</string>
+<key>CFBundleDisplayName</key><string>Data Breach</string>
+<key>CFBundleExecutable</key><string>DataBreach</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>

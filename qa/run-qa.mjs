@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * End-to-end QA for Kernel Breach.
+ * End-to-end QA for Data Breach.
  *
  * Starts the Vite dev server, drives the game in headless Chromium like a player would
  * (real key presses in the terminal, real WASD walking through opened doors), asserts the
@@ -131,7 +131,7 @@ async function main() {
     ok('game boots (window.__kb present)', await waitFor(() => !!window.__kb, null, 30000));
     await sleep(1500);
     await shot('01-startscreen');
-    ok('menu visible with title', await page.evaluate(() => document.querySelector('.logo')?.textContent === 'KERNELBREACH'));
+    ok('menu visible with title', await page.evaluate(() => document.querySelector('.logo')?.textContent === 'DATABREACH'));
     ok('no "Fortsetzen" without savegame', (await page.locator('.menu .btn', { hasText: 'Fortsetzen' }).count()) === 0);
 
     // ---------------------------------------------------------------- sector 1
@@ -395,7 +395,7 @@ async function main() {
       [820, 1180],
     ]) {
       await page.setViewportSize({ width: w, height: h });
-      await page.evaluate(() => localStorage.removeItem('kernel-breach.save.v1'));
+      await page.evaluate(() => localStorage.removeItem('data-breach.save.v1'));
       await page.reload({ waitUntil: 'load' });
       await waitFor(() => !!window.__kb, null, 30000);
       await sleep(800);

@@ -16,7 +16,7 @@ function fail(err: unknown): void {
   console.error(err);
   const box = document.createElement('div');
   box.className = 'fatal';
-  box.textContent = `Kernel Breach konnte nicht starten: ${err instanceof Error ? err.message : String(err)}. Wird WebGL von diesem Browser unterstützt?`;
+  box.textContent = `Data Breach konnte nicht starten: ${err instanceof Error ? err.message : String(err)}. Wird WebGL von diesem Browser unterstützt?`;
   document.body.append(box);
 }
 

@@ -1,4 +1,7 @@
-# Kernel Breach · Komplettlösung
+# Data Breach · Komplettlösung
+
+> **Spoiler-Warnung:** Diese Datei enthält die vollständige Lösung aller 28 Schritte samt Codes und Passwörtern.
+> Wer das Spiel zum Lernen spielt, nutzt zuerst `hint` im Terminal oder die Taste `T`.
 
 Alle Befehle der Reihe nach. Terminal öffnen: am Terminal `E` drücken oder überall `TAB`.
 Jeder Sektor hat sein eigenes System; nach dem letzten Befehl eines Sektors mit `ESC` schließen und durch die geöffnete Tür gehen.

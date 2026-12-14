@@ -2,10 +2,10 @@ import Foundation
 import UniformTypeIdentifiers
 import WebKit
 
-/// Serves the built game from Contents/Resources/web under kernelbreach://game/.
+/// Serves the built game from Contents/Resources/web under databreach://game/.
 /// A custom scheme (not file://) so ES modules load and localStorage keeps one stable origin.
 final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
-    static let scheme = "kernelbreach"
+    static let scheme = "databreach"
 
     private let root: URL = {
         if let override = ProcessInfo.processInfo.environment["KB_WEB_ROOT"] {

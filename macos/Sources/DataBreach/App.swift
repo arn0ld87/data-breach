@@ -1,11 +1,11 @@
 import SwiftUI
 
 @main
-struct KernelBreachApp: App {
+struct DataBreachApp: App {
     @State private var game = GameController()
 
     var body: some Scene {
-        Window("Kernel Breach", id: "main") {
+        Window("Data Breach", id: "main") {
             GameView(controller: game)
                 .frame(minWidth: 1024, minHeight: 640)
                 .background(Color.black)

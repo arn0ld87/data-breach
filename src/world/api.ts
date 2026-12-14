@@ -33,7 +33,7 @@ export type FxId =
 export type InteractableKind = 'terminal' | 'door' | 'vault' | 'rack' | 'reactor' | 'bridge' | 'sign';
 
 export interface Interactable {
-  /** Stable ids, see list in WORLD_SPEC.md (e.g. "s1-terminal", "s1-airlock"). */
+  /** Stable ids, see list in docs/WORLD_SPEC.md (e.g. "s1-terminal", "s1-airlock"). */
   id: string;
   kind: InteractableKind;
   sector: SectorId;

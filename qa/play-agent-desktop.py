@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plays Kernel Breach from the main menu to the victory screen with agent-desktop key presses.
+"""Plays Data Breach from the main menu to the victory screen with agent-desktop key presses.
 
 Run `node qa/record-run.mjs` first: it opens the game in Chromium, films the page and writes
 qa/recording/state.json, which this script reads to know where the player is.

@@ -181,7 +181,7 @@ export class Ui {
     this.menu.textContent = '';
     const box = el('div', 'menu-box');
     const logo = el('div', 'logo');
-    logo.append(el('span', 'logo-k', 'KERNEL'), el('span', 'logo-b', 'BREACH'));
+    logo.append(el('span', 'logo-k', 'DATA'), el('span', 'logo-b', 'BREACH'));
     const brand = brandLink('menu-brand', 'Ein Lernspiel von');
     const sub = el('div', 'menu-sub', 'Nachtschicht bei Rechenwerk Ostwind. Ein Update, das niemand freigegeben hat, hat Facility 09 lahmgelegt. Du bringst die Anlage mit echten Linux-Befehlen wieder hoch.');
     const btns = el('div', 'menu-btns');

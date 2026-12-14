@@ -257,7 +257,7 @@ const accessors = [
 const imageView = view(jpeg);
 
 const out = {
-  asset: { version: '2.0', generator: 'kernel-breach rig-transfer' },
+  asset: { version: '2.0', generator: 'data-breach rig-transfer' },
   scene: rig.json.scene ?? 0,
   scenes: rig.json.scenes,
   nodes: rig.json.nodes,
