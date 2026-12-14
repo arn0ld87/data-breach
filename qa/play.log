@@ -1,0 +1,14 @@
+start: Neues Spiel
+sector 1
+  pwd                                                            -> s1-ls (1/28)
+  ls                                                             -> s1-cat (2/28)
+  cat README.txt                                                 -> s1-cd (3/28)
+  cd /srv/storage                                                -> s1-hidden (4/28)
+  ls -la maintenance                                             -> s1-code (5/28)
+  cat maintenance/.access_code                                   -> s1-mkdir (6/28)
+  grep RW-1042 /var/log/update.log                               -> s1-mkdir (6/28)
+  mkdir /srv/airlock/config                                      -> s1-cp (7/28)
+  cp /opt/backup/airlock.conf.bak /srv/airlock/config/           -> s1-mv (8/28)
+  mv /srv/airlock/config/airlock.conf.bak /srv/airlock/config/airlock.conf -> s1-open (9/28)
+  airlock open 7391                                              -> s1-open (9/28)
+walk to sector 2

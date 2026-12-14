@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kernel Breach – World Harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      #app { position: fixed; inset: 0; }
+      #hud { position: fixed; left: 8px; top: 8px; font: 12px monospace; color: #7ff; pointer-events: none; text-shadow: 0 0 3px #000; white-space: pre; }
+      #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.6); pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud"></div>
+    <div id="cross"></div>
+    <script type="module">
+      import { createWorld } from '/src/world/index.ts';
+      const q = new URLSearchParams(location.search);
+      window.sounds = [];
+      window.sectorLog = [];
+      window.focusLog = [];
+      const world = createWorld(document.getElementById('app'), {
+        quality: q.get('q') === 'high' ? 'high' : 'low',
+        onSound: (n) => window.sounds.push(n),
+      });
+      world.onSectorChange((s) => window.sectorLog.push(s));
+      world.onFocusChange((i) => window.focusLog.push(i ? i.id : null));
+      world.start();
+      window.world = world;
+      const hud = document.getElementById('hud');
+      if (q.get('hud') === '0') { hud.style.display = 'none'; document.getElementById('cross').style.display = 'none'; }
+      const FX = ['S1_CODE_ACCEPTED','S1_POWER_ON','S1_AIRLOCK_OPEN','S2_FRAGMENT_1','S2_FRAGMENT_2','S2_FRAGMENT_3','S2_VAULT_OPEN','S2_SHUTTERS_OPEN','S3_DRONE_DOWN','S3_MINER_DOWN','S3_BACKUP_RESTORED','S3_REACTOR_STABLE'];
+      // harness-only keys: 1..9,0,-,= trigger effects in order, R resets, T toggles tux talking
+      let talk = false;
+      addEventListener('keydown', (e) => {
+        const i = '1234567890-='.indexOf(e.key);
+        if (i >= 0) world.fx(FX[i]);
+        if (e.key === 'r') world.reset();
+        if (e.key === 't') world.setTuxTalking((talk = !talk));
+        if (e.key === 'F1') world.teleportToSector(1);
+        if (e.key === 'F2') world.teleportToSector(2);
+        if (e.key === 'F3') world.teleportToSector(3);
+      });
+      setInterval(() => {
+        const p = world.debug.getPose();
+        const s = world.debug.stats();
+        const f = world.getFocused();
+        hud.textContent = `sector ${world.getCurrentSector()}  pos ${p.x.toFixed(1)}, ${p.z.toFixed(1)}  yaw ${p.yaw.toFixed(2)}\n${s.fps} fps  ${s.calls} calls  ${s.triangles} tris\nfocus: ${f ? f.id + ' – ' + f.label : '–'}\n1..= fx · R reset · T tux · F1-F3 teleport · click = mouse look`;
+      }, 200);
+    </script>
+  </body>
+</html>

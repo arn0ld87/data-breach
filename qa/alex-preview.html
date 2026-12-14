@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Alex – Modellvorschau</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #10141a; overflow: hidden; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      // Turntable for the Alex model. ?sheet=body|face|motion picks a contact sheet, no parameter spins him live.
+      import * as THREE from 'three';
+      import { Alex } from '/src/world/alex.ts';
+      import { makeTextures } from '/src/world/textures.ts';
+
+      const sheet = new URLSearchParams(location.search).get('sheet');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMappingExposure = 0.92;
+      renderer.setPixelRatio(1);
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x151b23);
+      // same light rig as the game: hemisphere + weak sun + one cool point light overhead
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.5));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.5);
+      sun.position.set(2, 5, 3);
+      scene.add(sun);
+      const lamp = new THREE.PointLight(0xbfe9ff, 14, 18, 1.6);
+      lamp.position.set(-1.5, 3.2, 2);
+      scene.add(lamp);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0x2a323c, roughness: 0.9 }));
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      const alex = new Alex(scene, makeTextures(), [], []);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+
+      // [azimuth in degrees (0 = front), target height, distance, pose]
+      const SHEETS = {
+        body: [
+          [0, 0.92, 4.4, {}],
+          [40, 0.92, 4.4, {}],
+          [180, 0.92, 4.4, {}],
+          [-90, 0.92, 4.4, {}],
+        ],
+        face: [
+          [0, 1.67, 0.85, {}],
+          [35, 1.67, 0.85, {}],
+          [-90, 1.67, 0.85, {}],
+          [0, 1.67, 0.85, { blink: true }],
+        ],
+        motion: [
+          [-90, 0.92, 4.4, { gait: 1, phase: 0 }],
+          [-90, 0.92, 4.4, { gait: 1, phase: Math.PI / 2 }],
+          [-60, 0.92, 4.4, { gait: 1, run: 1, phase: 0.4 }],
+          [20, 1.2, 3.2, { talk: 1 }],
+        ],
+      };
+
+      function draw(view, i, n, t) {
+        const [az, ty, dist, pose] = view;
+        const w = Math.floor(innerWidth / n);
+        alex.preview(t, pose);
+        alex.group.position.x = 0;
+        alex.group.position.z = 0;
+        alex.group.rotation.y = 0;
+        const a = (az * Math.PI) / 180;
+        cam.aspect = w / innerHeight;
+        cam.updateProjectionMatrix();
+        cam.position.set(Math.sin(a) * dist, ty + dist * 0.06, Math.cos(a) * dist);
+        cam.lookAt(0, ty, 0);
+        renderer.setViewport(i * w, 0, w, innerHeight);
+        renderer.setScissor(i * w, 0, w, innerHeight);
+        renderer.render(scene, cam);
+      }
+
+      window.__scan = await alex.ready; // true = scanned model, false = procedural stand-in
+      if (sheet && SHEETS[sheet]) {
+        SHEETS[sheet].forEach((v, i, l) => draw(v, i, l.length, 1.3));
+        window.__ready = true;
+      } else {
+        const start = performance.now();
+        const loop = () => {
+          const t = (performance.now() - start) / 1000;
+          draw([t * 40, 0.92, 4.4, { gait: 1, phase: t * 6, talk: Math.sin(t * 0.5) > 0.6 ? 1 : 0 }], 0, 1, t);
+          requestAnimationFrame(loop);
+        };
+        loop();
+        window.__ready = true;
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+{
+ "t": 391,
+ "errors": [],
+ "mode": "play",
+ "sector": 1,
+ "current": "s1-open",
+ "done": 9,
+ "terminalOpen": false,
+ "evidence": [
+  "ev-timo"
+ ],
+ "pose": {
+  "x": 3.274414675457849,
+  "y": 1.65,
+  "z": -17.65,
+  "yaw": 8.123859855784495,
+  "pitch": -0.057399999999999965
+ },
+ "focus": "",
+ "input": "",
+ "tail": [
+  "FacilityOS 9.4.0 (Rollback) · Storage Bay · NotfallkonsoleTippe \"mission\" für dein Ziel, \"hint\" für einen Tipp, \"help\" für alle Befehle. operator@storage-bay:~$ pwd/home/operatoroperator@storage-bay:~$ lsnotes  README.txtoperator@storage-bay:~$ cat README.txt=== NOTFALLPROTOKOLL STORAGE BAY ===Update 9.4.1 ist fehlgeschlagen. Die Schleusensteuerung hat ihreKonfiguration verloren, die Strombruecke ist ohne Saft.  1. Der Zugangscode liegt im Lager unter /srv/storage (Wartungsbereich).    Achtung: Die Wartung versteckt ihre Dateien gern. 2. Die Schleusen-Konfig gehoert nach /srv/airlock/config/airlock.conf    Ein Backup liegt unter /opt/backup. 3. Danach: airlock open <code> PS: Wer das Update gestartet hat, steht in /var/log/update.log.    Ich habe es nicht bestellt.  -- Micha, Nachtschichtoperator@storage-bay:~$ cd /srv/storageoperator@storage-bay:/srv/storage$ ls -la maintenancetotal 16drwxr-xr-x 2 operator operator 4096 Mar 10 14:18 .drwxr-xr-x 5 operator operator 4096 Mar  6 05:05 ..-rw-r--r-- 1 operator operator   49 Mar  9 06:09 .access_code-rw-r--r-- 1 operator operator   85 Mar 10 04:07 checklist.txtoperator@storage-bay:/srv/storage$ cat maintenance/.access_codeAIRLOCK-02 ACCESS CODE: 7391(nicht weitersagen)operator@storage-bay:/srv/storage$ grep RW-1042 /var/log/update.logMar 14 03:18:57 storage-bay updater[4411]: change RW-1042 requested by tkessler via fernwartung, target 9.4.1operator@storage-bay:/srv/storage$ mkdir /srv/airlock/configoperator@storage-bay:/srv/storage$ cp /opt/backup/airlock.conf.bak /srv/airlock/config/operator@storage-bay:/srv/storage$ mv /srv/airlock/config/airlock.conf.bak /srv/airlock/config/airlock.confoperator@storage-bay:/srv/storage$ airlock open 31airlock-02: ACCESS DENIED (wrong code)"
+ ],
+ "victory": false,
+ "menu": false
+}

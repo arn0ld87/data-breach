@@ -1,0 +1,278 @@
+[
+ {
+  "id": "s1-intro",
+  "text": "[friendly][calm] Willkommen in Facility Null Neun. Ich bin Alex, Leiter IT-Betrieb, und heute Nacht an deiner Seite. Das Update hat die Anlage zerlegt, wir reparieren sie über die Konsole. Geh zum Terminal und drück E, oder öffne mit TAB jederzeit dein Cyber-Deck.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-radio-intro",
+  "text": "[calm][serious] Micha hat Nachtschicht, geht aber nicht ans Funkgerät. Mein Zugang ist seit dem Update gesperrt, also tippst du und ich bleibe neben dir. Fang am Terminal an, er hat dir etwas hinterlegt.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-pwd-why",
+  "text": "[friendly][confident] Mit P W D weißt du immer, wo du stehst. Auf echten Servern prüft man das, bevor man etwas löscht oder verschiebt, ein Befehl im falschen Verzeichnis kann teuer werden.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-ls-why",
+  "text": "[friendly][confident] L S ist der meistgetippte Befehl überhaupt. Er zeigt den Inhalt eines Verzeichnisses, mit L S minus L bekommst du zusätzlich Rechte, Besitzer und Größe.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-cat-why",
+  "text": "[friendly][confident] cat gibt Dateien aus, ideal für Konfigurationen und kurze Logs. Für lange Dateien nimmt man später lieber head, tail oder less.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-cd-why",
+  "text": "[friendly][confident] C D ist deine Fortbewegung. Absolute Pfade beginnen mit einem Schrägstrich, relative gehen vom aktuellen Ort aus; C D Punkt Punkt geht eine Ebene hoch, C D allein bringt dich nach Hause.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-hidden-why",
+  "text": "[friendly][confident] Dateien mit führendem Punkt sind versteckt, so liegen in jedem Home-Verzeichnis Konfigurationen wie Punkt bash R C oder Punkt S S H. Mit L S minus L A siehst du wirklich alles.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-code-why",
+  "text": "[friendly][confident] Code gefunden, das Tastenfeld an der Schleuse hat ihn registriert. Übrigens: Zugangsdaten im Klartext in Dateien abzulegen ist ein klassischer Sicherheitsfehler, den Admins bei Audits genau so aufspüren.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-mkdir-why",
+  "text": "[friendly][confident] M K dir legt Verzeichnisse an. Mit M K dir minus P erzeugst du gleich ganze Pfade inklusive fehlender Zwischenordner, Standard in jedem Installationsskript.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-cp-why",
+  "text": "[friendly][confident] C P kopiert Dateien, mit minus r auch ganze Verzeichnisse. Profis kopieren eine Konfig immer erst zur Seite, bevor sie etwas ändern, das ist das billigste Backup der Welt.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-cp-radio",
+  "text": "[calm][serious] Kopiert, nicht verschoben. Gut. Micha sagt das jedem Azubi: erst sichern, dann reparieren.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-mv-why",
+  "text": "[friendly][confident] M V verschiebt und benennt um, beides ist für Linux dasselbe. Die Strombrücke fährt hoch, weil der Dienst seine Konfig jetzt unter dem erwarteten Namen findet. Genau so banal sind viele echte Ausfälle.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-open-why",
+  "text": "[friendly][confident] Niemand kennt alle Optionen auswendig. man und minus minus help sind die eingebaute Dokumentation, echte Admins schlagen ständig nach, das ist kein Zeichen von Schwäche.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "ev-timo",
+  "text": "[calm][serious] T Kessler, das ist Timo Kessler aus der Fernwartung. Mir hat er gesagt, er fasst heute Nacht nur Pakete an. Merk dir die Zeile.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-outro",
+  "text": "[warm][proud] Schleuse offen! Du kannst dich jetzt orientieren, Dateien lesen, kopieren und umbenennen. Geh durch die Schleuse in den Security Hub, dort wird gesucht.",
+  "speed": 1.02,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s1-radio-outro",
+  "text": "[calm][serious] Die Schleuse ist offen, ich sehe es auf dem Plan. Eine Sache noch: Das Update lief unter der Änderungskennung R W zehn zweiundvierzig. Bei mir hat die niemand angemeldet. Halt die Augen offen.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-intro",
+  "text": "[friendly][calm] Der Security Hub. Die Schotts zum Reaktor sind dicht, und das Reparatur-Skript liegt im Tresor. Der Schlüssel dazu ist in drei Fragmente zerfallen, verstreut über hunderte Log-Zeilen. Lies zuerst die README im Home-Verzeichnis.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-radio-intro",
+  "text": "[calm][serious] Im Security Hub liegt Margits Freigabe für die Änderung R W zehn zweiundvierzig. Wenn du sie findest, lies sie. Zuerst aber die Schotts.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-grep-why",
+  "text": "[friendly][confident] grep durchsucht Text nach Mustern und ist das wichtigste Werkzeug bei der Fehlersuche. Mit minus i ignoriert es Groß- und Kleinschreibung, mit minus n zeigt es Zeilennummern, mit minus r durchsucht es ganze Verzeichnisbäume.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-find-why",
+  "text": "[friendly][confident] find durchsucht Verzeichnisbäume nach Name, Typ, Größe oder Alter. Admins finden damit vergessene Konfigs, riesige Dateien oder alles, was sich in den letzten Minuten geändert hat.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-fragb-why",
+  "text": "[friendly][confident] Zwei Fragmente. Merke: find liefert Pfade, cat oder grep den Inhalt, in der Praxis kombiniert man beides ständig.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-pipe-why",
+  "text": "[friendly][confident] Die Pipe ist die Superkraft der Shell: kleine Werkzeuge werden zu einer Kette verbunden. grep filtert, tail nimmt das Ende, so analysiert man in Sekunden Logs mit Millionen Zeilen.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-vault-why",
+  "text": "[friendly][confident] Tresor offen. Du hast gerade drei Informationen aus drei Quellen zusammengetragen, genau so sieht Incident-Analyse aus: Logs durchsuchen, Dateien finden, Ergebnisse kombinieren.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-head-why",
+  "text": "[friendly][confident] head zeigt den Anfang einer Datei. Die erste Zeile eines Skripts, der Shebang, verrät, welcher Interpreter es ausführt. Ein kurzer Blick hinein, bevor man etwas startet, hat schon viele Server gerettet.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-head-radio",
+  "text": "[calm][serious] Erst hineinschauen, dann starten. Hätte das heute Nacht jemand mit dem Update gemacht, lägen wir alle im Bett.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-chmod-why",
+  "text": "[friendly][confident] Unter Linux entscheidet nicht die Dateiendung, sondern das x-Recht, ob etwas ausführbar ist. C H mod steuert Lesen, Schreiben und Ausführen für Besitzer, Gruppe und alle anderen, das Fundament der Systemsicherheit.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-run-why",
+  "text": "[friendly][confident] Der Punkt steht für das aktuelle Verzeichnis. Linux führt aus Sicherheitsgründen nichts aus dem aktuellen Ordner aus, wenn du es nicht ausdrücklich mit Punkt-Schrägstrich verlangst, sonst könnte dir jemand ein falsches L S unterschieben.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "ev-freigabe",
+  "text": "[calm][serious] Margit hat neun Punkt vier Punkt null freigegeben, für Sonntagvormittag, mit Leuten vor Ort. Eingespielt wurde neun Punkt vier Punkt eins, nachts, über die Fernwartung. Das ist ein Beleg.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-outro",
+  "text": "[warm][proud] Die Schotts sind offen! Suchen, filtern, Rechte setzen, das ist echtes Admin-Handwerk. Jetzt zum Reaktorkern. Sei vorsichtig: Dort fliegt etwas herum, das nicht mir gehört.",
+  "speed": 1.02,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s2-radio-outro",
+  "text": "[calm][serious] Die Schotts sind auf. Hinter dem Reaktor liegt der Leitstand. Da sitzt Micha, und seine Tür hängt an derselben Steuerung. Hol ihn da raus.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-intro",
+  "text": "[friendly][calm] Der Reaktorkern. Siehst du die Drohne da oben? Die gehört zu einem Prozess, der Amok läuft. Und Rack sieben glüht. Lies die README, und beobachte zuerst das Live-Log des Reaktors.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-radio-intro",
+  "text": "[calm][serious] Micha hat sich gemeldet. Er sitzt im Leitstand fest und klingt, als hätte er geschlafen. Die Read me im Terminal ist von ihm. Halt dich an seine Reihenfolge.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-tailf-why",
+  "text": "[friendly][confident] tail minus F ist der Live-Monitor jedes Admins: Man lässt das Log mitlaufen, löst im zweiten Terminal den Fehler aus und sieht sofort, was passiert. Das Log nennt dir gerade zwei Prozesse beim Namen.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-ps-why",
+  "text": "[friendly][confident] P S A U X ist der Blick in den Maschinenraum: Wer läuft, unter welchem Benutzer, mit wie viel CPU und Speicher. Die P I D in der zweiten Spalte ist die Adresse, über die man einen Prozess anspricht.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-kill-why",
+  "text": "[friendly][confident] kill schickt Signale an Prozesse. Erst höflich mit Term, damit das Programm sauber aufräumen kann, und nur wenn es nicht reagiert, mit minus neun. Das harte Signal lässt keine Zeit zum Speichern, also ist es immer das letzte Mittel.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-sudo-why",
+  "text": "[friendly][confident] sudo führt genau einen Befehl mit Root-Rechten aus und protokolliert das. Darum arbeitet man nie dauerhaft als root: Rechte nur dann, wenn man sie braucht, so bleibt ein Tippfehler ein Tippfehler und wird keine Katastrophe.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-sudo-radio",
+  "text": "[calm][serious] Der Miner lief als root und kam über die Fernwartung auf die Kiste. Wer so etwas in einem Punkt-Ordner ablegt, will nicht gefunden werden.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-df-why",
+  "text": "[friendly][confident] Eine volle Platte ist einer der häufigsten Ausfallgründe überhaupt: Datenbanken stoppen, Logs brechen ab, Dienste starten nicht mehr. D F minus H ist deshalb bei fast jeder Störung einer der ersten Befehle.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-du-why",
+  "text": "[friendly][confident] D F zeigt die Platte, D U zeigt den Schuldigen. Mit D U minus S H und einem Sternchen arbeitet man sich Ebene für Ebene zum Platzfresser vor, meistens sind es Logs, Core-Dumps oder vergessene Backups.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-rm-why",
+  "text": "[friendly][confident] R M löscht endgültig, es gibt keinen Papierkorb. Deshalb gilt: erst mit L S prüfen, was man trifft, dann löschen. Und R M minus R F zusammen mit sudo tippt man nur, wenn man den Pfad dreimal gelesen hat.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-wc-why",
+  "text": "[friendly][confident] W C minus L zählt Zeilen, allein unscheinbar, am Ende einer Pipe unschlagbar: Wie viele Fehler stehen im Log? Wie viele Benutzer sind angemeldet? grep, Pipe, W C minus L, und du hast die Zahl.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-tar-why",
+  "text": "[friendly][confident] tar ist das Standardformat für Backups und Software-Pakete unter Linux. Die Buchstaben merkt man sich als Satz: X, Z, F, extract zipped file. Und mit minus t schaut man erst hinein, bevor man etwas überschreibt.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-restart-why",
+  "text": "[friendly][confident] System C T L steuert auf modernen Linux-Systemen alle Dienste: starten, stoppen, neu starten, Status ansehen. \"Hast du den Dienst schon neu gestartet?\" ist nicht ohne Grund die berühmteste Frage der IT.",
+  "speed": 1.04,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "ev-nadia",
+  "text": "[calm][serious] Nadia hat um drei Uhr fünf gewarnt. Die Meldung ist nie angekommen, mein Postfach war voll. Das geht auf mich, nicht auf sie.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-outro",
+  "text": "[warm][proud] Reaktor stabil. Facility Null Neun läuft wieder, und zwar wegen dir. Du hast navigiert, gesucht, Rechte gesetzt, Prozesse beendet und einen Dienst wiederbelebt. Das ist kein Spiel mehr, das ist Systemadministration.",
+  "speed": 1.02,
+  "voice": "FISH_VOICE_ALEX"
+ },
+ {
+  "id": "s3-radio-outro",
+  "text": "[calm][serious] Reaktor stabil, die Tür zum Leitstand ist auf. Margit will um sechs einen Bericht. Schreib nur hinein, was belegt ist. Und weck Micha, seine Schicht ist gleich vorbei.",
+  "speed": 1,
+  "voice": "FISH_VOICE_ALEX"
+ }
+]
