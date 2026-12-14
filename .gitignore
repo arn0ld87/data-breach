@@ -2,3 +2,7 @@ node_modules
 dist
 qa/screenshots
 qa/recording/
+.DS_Store
+__pycache__/
+*.log
+.impeccable/
