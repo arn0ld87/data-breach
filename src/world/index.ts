@@ -427,6 +427,9 @@ export function createWorld(container: HTMLElement, opts: WorldOptions = {}): Wo
       renderer.dispose();
       canvas.remove();
     },
+    setAnalogInput(input) {
+      player.setAnalog(input);
+    },
     setControlsEnabled(enabled) {
       player.setEnabled(enabled);
     },

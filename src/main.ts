@@ -3,6 +3,7 @@ import { createWorld } from './world/index.ts';
 import { createAudio } from './audio/index.ts';
 import { Ui } from './ui/ui.ts';
 import { Game } from './game/game.ts';
+import { startGamepad } from './input/gamepad.ts';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('quality') === 'low' ? 'low' : 'high';
@@ -52,6 +53,16 @@ try {
   });
 
   game.boot();
+
+  startGamepad({
+    setAnalog: (input) => world.setAnalogInput(input),
+    onConnect: (name) => {
+      audio.init();
+      ui.toast('Controller verbunden', `${name}: linker Stick laufen, rechter Stick umsehen, ✕ benutzen, R1 Terminal, △ Spickzettel, □ Tipp, ○ zurück.`);
+    },
+    menuActive: () => ui.isMenuOpen() || ui.isVictoryOpen(),
+    terminalOpen: () => ui.terminal.isOpen(),
+  });
 
   // Handle for automated QA and curious players.
   (window as unknown as Record<string, unknown>).__kb = { game, world, audio, ui };

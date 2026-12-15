@@ -86,6 +86,8 @@ export interface World {
    * rendering and animating but ignores input and releases pointer lock.
    */
   setControlsEnabled(enabled: boolean): void;
+  /** Controller sticks, each -1..1 (moveY: forward, lookY: up). Ignored while controls are disabled. */
+  setAnalogInput(input: { moveX: number; moveY: number; lookX: number; lookY: number; run: boolean }): void;
   /** Ask for pointer lock (must be called from a user gesture). Movement via WASD also works unlocked. */
   requestPointerLock(): void;
   isPointerLocked(): boolean;

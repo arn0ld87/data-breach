@@ -4,6 +4,8 @@ import type { AABB, Circle } from './build';
 import { EYE, RADIUS, WALKABLE } from './layout';
 
 const WALK = 4.3;
+/** Turn rate at full stick tilt, rad/s. */
+const PAD_TURN = 2.6;
 const RUN = 7.2;
 const MAX_STEP = 0.1; // meters per collision substep
 const STEP_LEN = 1.9; // meters between footsteps
@@ -26,6 +28,8 @@ export class Player {
   private vz = 0;
   private keys = new Set<string>();
   private enabled = true;
+  /** Controller sticks (see src/input/gamepad.ts); zero when no pad is used. */
+  private analog = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, run: false };
   private bob = 0;
   private bobAmp = 0;
   private walked = 0;
@@ -110,14 +114,23 @@ export class Player {
     this.apply();
   }
 
+  setAnalog(input: { moveX: number; moveY: number; lookX: number; lookY: number; run: boolean }): void {
+    this.analog = input;
+  }
+
   private key(a: string, b: string): number {
     return this.keys.has(a) || this.keys.has(b) ? 1 : 0;
   }
 
   update(dt: number): void {
-    const f = this.key('KeyW', 'ArrowUp') - this.key('KeyS', 'ArrowDown');
-    const s = this.key('KeyD', 'ArrowRight') - this.key('KeyA', 'ArrowLeft');
-    const run = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const pad = this.enabled ? this.analog : null;
+    const f = this.key('KeyW', 'ArrowUp') - this.key('KeyS', 'ArrowDown') + (pad?.moveY ?? 0);
+    const s = this.key('KeyD', 'ArrowRight') - this.key('KeyA', 'ArrowLeft') + (pad?.moveX ?? 0);
+    const run = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || pad?.run === true;
+    if (pad && (pad.lookX !== 0 || pad.lookY !== 0)) {
+      this.yaw -= pad.lookX * PAD_TURN * dt;
+      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + pad.lookY * PAD_TURN * 0.7 * dt));
+    }
     let tx = 0;
     let tz = 0;
     if (this.enabled && (f !== 0 || s !== 0)) {
@@ -127,7 +140,8 @@ export class Player {
       tx = -sin * f + cos * s;
       tz = -cos * f - sin * s;
       const len = Math.hypot(tx, tz);
-      const sp = run ? RUN : WALK;
+      // keys always give full speed; a half-tilted stick walks slower
+      const sp = (run ? RUN : WALK) * Math.min(1, Math.hypot(f, s));
       tx = (tx / len) * sp;
       tz = (tz / len) * sp;
     }

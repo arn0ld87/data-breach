@@ -184,6 +184,47 @@ async function main() {
     s = await state();
     ok('ESC closes the terminal', s.terminalOpen === false && s.mode === 'play');
 
+    // controller: a fake standard-mapping pad behind navigator.getGamepads (DualShock 4 layout)
+    await page.evaluate(() => {
+      const pad = { index: 0, id: 'QA Pad', connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad];
+    });
+    const padAxes = (axes) => page.evaluate((a) => { window.__pad.axes = a; }, axes);
+    const padButton = async (i) => {
+      await page.evaluate((n) => { window.__pad.buttons[n] = { pressed: true, touched: true, value: 1 }; }, i);
+      await sleep(250);
+      await page.evaluate((n) => { window.__pad.buttons[n] = { pressed: false, touched: false, value: 0 }; }, i);
+      await sleep(350);
+    };
+    const padStart = await pose();
+    await padAxes([0, 1, 0, 0]); // left stick back
+    await sleep(900);
+    await padAxes([0, 0, 0, 0]);
+    await sleep(300);
+    const padMoved = await pose();
+    ok('controller: left stick walks', Math.hypot(padMoved.x - padStart.x, padMoved.z - padStart.z) > 0.5, JSON.stringify(padMoved));
+    await padAxes([0, 0, 1, 0]); // right stick right
+    await sleep(600);
+    await padAxes([0, 0, 0, 0]);
+    const padTurned = await pose();
+    ok('controller: right stick turns', Math.abs(padTurned.yaw - padMoved.yaw) > 0.3, String(padTurned.yaw - padMoved.yaw));
+    await padButton(5); // R1
+    ok('controller: R1 opens the cyber deck', (await state()).terminalOpen === true);
+    await padAxes([0, 1, 0, 0]);
+    await sleep(500);
+    await padAxes([0, 0, 0, 0]);
+    const padTyping = await pose();
+    ok('controller: sticks do not move the player while the terminal is open', Math.hypot(padTyping.x - padTurned.x, padTyping.z - padTurned.z) < 0.05);
+    await padButton(1); // Circle
+    ok('controller: Circle closes it', (await state()).terminalOpen === false);
+    await padButton(3); // Triangle
+    ok('controller: Triangle opens the cheatsheet', await page.evaluate(() => window.__kb.ui.isCheatsOpen()));
+    await padButton(1);
+    ok('controller: Circle closes the cheatsheet', !(await page.evaluate(() => window.__kb.ui.isCheatsOpen())));
+    await page.evaluate((p) => window.__kb.world.debug.setPose(p), padStart);
+    await sleep(200);
+
     // cyber deck via TAB, real typing
     await page.keyboard.press('Tab');
     await sleep(500);
